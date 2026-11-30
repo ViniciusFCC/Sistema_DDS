@@ -17,6 +17,7 @@ valores SINTÉTICOS DE TESTE em todos os nomes de dado migra para a V4.4 com có
 "Passou" = estrutura, regra e migração conferidas; não é validação física.
 """
 import re
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -88,6 +89,46 @@ def pre_checagem() -> bool:
             or rn.eh_linha_propria_03("03_TARGETS", "B5", "A5")):                       # fora de H:Q: não
         ok = False
         print("  pré-checagem: linha própria da 03 (A5 em H5, com e sem nome)")
+    # T11: limites declarados na docstring de `trocar_formula`; cada caso afirma o comportamento ATUAL
+    limites = [
+        # espaço duplo: o Tokenizer funde os espaços e a remontagem difere da fórmula -> ValueError, nunca troca errada
+        ("espaço duplo entre operandos", lambda: rn.trocar_formula("=SUM(B22,  B22)", "09_LOADS", d), ValueError),
+        ("espaço duplo em volta do operador", lambda: rn.trocar_formula("=B22  +  1", "09_LOADS", d), ValueError),
+        # `_xlfn.`: o prefixo do nome de função é preservado e só os operandos de célula única trocam
+        ("prefixo _xlfn.", lambda: rn.trocar_formula("=_xlfn.IFS(B22>0,B22,1)", "09_LOADS", d),
+         "=_xlfn.IFS(res_09_b22>0,res_09_b22,1)"),
+        ("prefixo _xlfn. com operando de outra aba",
+         lambda: rn.trocar_formula("=_xlfn.IFS(A1>0,'05_VEHICLE'!B7)", "09_LOADS", d),
+         "=_xlfn.IFS(A1>0,ent_05_front_track_t_f)"),
+        # nome já escrito com outras maiúsculas: não é referência A1, fica como está (o Excel o lê como o mesmo nome)
+        ("nome em maiúsculas diferentes (ENT_05_... x ent_05_...)",
+         lambda: rn.trocar_formula("=ENT_05_FRONT_TRACK_T_F+B22", "09_LOADS", d), "=ENT_05_FRONT_TRACK_T_F+res_09_b22"),
+        ("nome em minúsculas igual ao da tabela",
+         lambda: rn.trocar_formula("=ent_05_front_track_t_f+B22", "09_LOADS", d), "=ent_05_front_track_t_f+res_09_b22"),
+        # nome de escopo de aba (`'aba'!nome`) e referência a aba que não está nos destinos: operando intocado
+        ("nome de escopo de aba", lambda: rn.trocar_formula("='09_LOADS'!nome_local+B22", "09_LOADS", d),
+         "='09_LOADS'!nome_local+res_09_b22"),
+        ("referência a aba fora dos destinos", lambda: rn.trocar_formula("=Sheet1!B22+B22", "09_LOADS", d),
+         "=Sheet1!B22+res_09_b22"),
+    ]
+    for nome_caso, fn, esperado in limites:
+        if isinstance(esperado, type):
+            if not raises(fn, esperado):
+                ok = False
+                print(f"  pré-checagem (limite): {nome_caso}: esperava {esperado.__name__}")
+        else:
+            try:
+                got = fn()
+            except Exception as e:   # falha ruidosa: o limite documentado mudou
+                got = f"exceção {type(e).__name__}"
+            if got != esperado:
+                ok = False
+                print(f"  pré-checagem (limite): {nome_caso}: obtido {got!r}, esperado {esperado!r}")
+    doc = rn.trocar_formula.__doc__ or ""
+    for termo in ("espaço duplo", "_xlfn.", "maiúsculas", "escopo de aba"):
+        if termo not in doc:
+            ok = False
+            print(f"  pré-checagem (limite): a docstring de trocar_formula não declara {termo!r}")
     f = '=IF(A1>0,"B7",1) + SUM(A1:B2)'
     if rn.trocar_formula(f, "09_LOADS", d) != f:
         ok = False
@@ -138,6 +179,18 @@ def pre_checagem_nomes() -> bool:
         ok = False
         print("  nomes: conferir_tabela aceitou tabela diferente")
     n44.conferir_tabela(ler_tabela(CSV))
+    # nomes_v4_4 não importa mais função privada de outro módulo: as usadas são públicas na origem (nome sem `_`), com o
+    # nome antigo como alias
+    import nomes_v4_0 as n40
+    privadas = sorted(k for k, v in vars(n44).items()
+                      if k.startswith("_") and not k.startswith("__") and (callable(v) or isinstance(v, re.Pattern)))
+    if privadas:
+        ok = False
+        print(f"  nomes: nomes_v4_4 ainda importa privadas: {privadas}")
+    for publico in ("RE_SUS", "chave", "eh_formula", "papel_entrada", "partes", "texto"):
+        if getattr(n40, publico, None) is None or getattr(n40, "_" + publico, None) is not getattr(n40, publico, None):
+            ok = False
+            print(f"  nomes: nomes_v4_0.{publico} não é público com alias _{publico}")
     return ok
 
 
@@ -160,7 +213,41 @@ def pre_checagem_gerador() -> bool:
         catalogo, excecoes = g.gerar(None, saida, Path(tmp) / "reg.md")
         wb = openpyxl.load_workbook(saida)
         n_nomes = len(nomes_definidos(wb))
+        # T13: o texto de X2 a X5 na saída (não só a presença): cada célula tem o `novo`, e o texto traz o que a pendência pede
+        celulas_x = {(a["aba"], a["cel"]): wb[a["aba"]][a["cel"]].value for a in g.alteracoes()}
         wb.close()
+        for a in g.alteracoes():
+            if celulas_x[(a["aba"], a["cel"])] != a["novo"]:
+                ok = False
+                print(f"  gerador: {a['aba']}!{a['cel']} difere do texto novo de alteracoes()")
+        x = celulas_x
+        trechos = [
+            (("16_EQUILIBRIO", "F188"), "Limitação (EDR-066)", True), (("16_EQUILIBRIO", "F188"), "ΔK = +1,57 °/g", True),
+            (("16_EQUILIBRIO", "F188"), "A confirmar com dados do T11.", True),
+            (("14_DASHBOARD", "B48"), g.TRECHO_B48_V44, True), (("14_DASHBOARD", "B48"), g.TRECHO_B48_V43, False),
+            (("00_README", "A3"), "Versão do workbook: V4.4", True), (("00_README", "A3"), "projeto T11", True),
+            (("15_CHANGELOG", "A24"), "2026-11", True), (("15_CHANGELOG", "B24"), "V4.4, fundação parte 2", True),
+            (("15_CHANGELOG", "C24"), "EDR-070, EDR-066", True),
+        ]
+        for chave, trecho, deve in trechos:
+            if (trecho in str(x.get(chave))) != deve:
+                ok = False
+                print(f"  gerador: {chave[0]}!{chave[1]} {'não tem' if deve else 'ainda tem'} o trecho {trecho!r}")
+        # T12/T15: o arquivo da V4.3 de excel/ tem de ser o blob da tag v4.3 (SHA conferido; ValueError se divergir)
+        sha_tag = subprocess.run(["git", "rev-parse", f"{g.TAG_V43}:{g.CAMINHO_V43}"], cwd=RAIZ, capture_output=True,
+                                 text=True, check=True).stdout.strip()
+        if g.sha_blob(RAIZ / g.CAMINHO_V43) != sha_tag:
+            ok = False
+            print("  gerador: sha_blob de excel/…V4_3.xlsx não bate com o git rev-parse da tag v4.3")
+        g.conferir_v43_excel()   # o arquivo de excel/ é o da tag: não levanta
+        adulterado = Path(tmp) / "V4_3_adulterada.xlsx"
+        adulterado.write_bytes((RAIZ / g.CAMINHO_V43).read_bytes() + b"\0")
+        if not raises(lambda: g.conferir_v43_excel(adulterado), ValueError):
+            ok = False
+            print("  gerador: V4.3 com um byte a mais não deu ValueError")
+        if g.sha_blob(g.extrair_v43(Path(tmp))) != sha_tag:
+            ok = False
+            print("  gerador: o arquivo extraído da tag não é o blob da tag")
         _, cel = cp.celulas(saida)
         n_form = sum(1 for v in cel.values() if isinstance(v, str) and v.startswith("="))
         exc = {(a["aba"], a["cel"]) for a in g.alteracoes()}
@@ -305,11 +392,16 @@ def _tc_001(tmp: Path, wb44) -> None:
     csv_ok = ler_tabela(RAIZ / "data" / "nomes_V4_4.csv") == NOMES_V44
     a3 = wb44["00_README"]["A3"].value
     a3_ok = isinstance(a3, str) and a3.startswith("Versão do workbook: V4.4")
+    try:   # T12/T15: a V4.3 de excel/ é o blob da tag v4.3 (a regeneração parte da tag, a comparação não pode divergir dela)
+        g.conferir_v43_excel()
+        sha_ok = True
+    except ValueError:
+        sha_ok = False
     check("TC-WB44-001: regeneração da V4.4 da tag v4.3 igual a excel/…V4_4.xlsx por conteúdo "
           f"({cp.FORMULAS_ESPERADAS_V44} fórmulas, com estrutura); 1290 nomes; data/nomes_V4_4.csv = NOMES_V44; "
-          "00_README A3 da V4.4",
-          ok_cmp and n_nomes == 1290 and csv_ok and a3_ok,
-          f"comparação={ok_cmp} nomes={n_nomes} csv={csv_ok} A3={a3_ok} | "
+          "00_README A3 da V4.4; V4.3 de excel/ com o SHA do blob da tag v4.3",
+          ok_cmp and n_nomes == 1290 and csv_ok and a3_ok and sha_ok,
+          f"comparação={ok_cmp} nomes={n_nomes} csv={csv_ok} A3={a3_ok} sha_v43={sha_ok} | "
           + " ; ".join(r for r in rel if not r.startswith("  DIF"))[:300] + ("" if ok_cmp else " | " + " ; ".join(rel[:6])))
 
 

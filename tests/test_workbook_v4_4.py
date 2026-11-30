@@ -337,7 +337,7 @@ def pre_checagem() -> bool:
     p("iguais_celula('#N/A', '#N/A') é True", iguais_celula("#N/A", "#N/A") is True)
     p("iguais_celula(None, None) é True e (None, 0) é False", iguais_celula(None, None) and not iguais_celula(None, 0))
     p("iguais_celula(1, 1.0) é True e (1, 1.0000001) é False", iguais_celula(1, 1.0) and not iguais_celula(1, 1.0000001))
-    return ok and pre_checagem_ramos_unitaria()
+    return ok and pre_checagem_ramos_unitaria() and pre_checagem_cache_e_obsoletos()
 
 
 def volateis(caminho: Path) -> int:
@@ -564,6 +564,50 @@ def assinatura_layout(cob: dict) -> str:
     return h.hexdigest()[:16]
 
 
+def sha_arquivo(caminho: Path) -> str:
+    """SHA-256 (16 primeiros hex) do conteúdo do arquivo da V4.4 sob teste."""
+    return hashlib.sha256(Path(caminho).read_bytes()).hexdigest()[:16]
+
+
+def chave_cache(assin: str, sha_v44: str) -> str:
+    """Chave de validade do cache de cobertura por caso (T16): layout da aba auxiliar E SHA da V4.4 sob teste. Mudou a V4.4
+    (ou o DDS_V44 da mutação), o cache dos casos anteriores não vale."""
+    return f"{assin}+{sha_v44}"
+
+
+def obsoletos(cob: dict, cobertos: set) -> list[tuple[str, str, int, str]]:
+    """Itens de NAO_COBERTOS que passaram a ser cobertos (T16): a lista aprovada ficou desatualizada e tem de encolher."""
+    return sorted(k for cel, (r, lado, _) in cob.items() if cel in cobertos
+                  and (k := (r.aba, r.cel, r.indice, lado)) in NAO_COBERTOS)
+
+
+def pre_checagem_cache_e_obsoletos() -> bool:
+    """Unitária (T16): a chave do cache muda com o SHA da V4.4, e item de NAO_COBERTOS coberto é apontado como obsoleto."""
+    ok = True
+
+    def p(nome, cond):
+        nonlocal ok
+        ok = ok and bool(cond)
+        print(f"  [{'ok' if cond else 'FALHOU'}] {nome}")
+
+    p("chave do cache: mesmo layout e mesma V4.4 dão a mesma chave", chave_cache("abc", "s1") == chave_cache("abc", "s1"))
+    p("chave do cache: V4.4 diferente invalida", chave_cache("abc", "s1") != chave_cache("abc", "s2"))
+    p("chave do cache: layout diferente invalida", chave_cache("abc", "s1") != chave_cache("abd", "s1"))
+    with tempfile.TemporaryDirectory(prefix="dds_sha44_") as d:
+        a, b = Path(d) / "a.bin", Path(d) / "b.bin"
+        a.write_bytes(b"x")
+        b.write_bytes(b"y")
+        p("sha_arquivo: conteúdos diferentes, SHA diferente; igual a si mesmo", sha_arquivo(a) != sha_arquivo(b)
+          and sha_arquivo(a) == sha_arquivo(a))
+    ref = next(iter(NAO_COBERTOS))
+    r_ref = Ramo(aba=ref[0], cel=ref[1], tipo="IF", indice=ref[2], condicao="x", caminho=(), matriz=False)
+    cob_fake = {"B1": (r_ref, ref[3], "=1"), "C1": (r_ref, "OUTRO", "=1")}
+    p("obsoletos: item aprovado coberto é apontado", obsoletos(cob_fake, {"B1"}) == [ref])
+    p("obsoletos: nenhum coberto, nenhum obsoleto; lado fora da lista não conta",
+      obsoletos(cob_fake, set()) == [] and obsoletos(cob_fake, {"C1"}) == [])
+    return ok
+
+
 def pre_checagem_ramos(wb43) -> bool:
     """As contagens de `ramos` batem com 462 IF e 350 IFERROR e com a contagem independente por expressão regular;
     nenhuma fórmula da aba auxiliar passa de LIMITE_FORMULA caracteres."""
@@ -678,7 +722,7 @@ def main():
         wb43.close()
     check("TC-WB44-006 pré-checagem: contagem de ramos e tamanho das fórmulas", ok_ramos,
           f"{len(cob)} lados em {len(cob) // 2} ramos; {len(matriz)} ramo(s) em matriz")
-    assin = assinatura_layout(cob)
+    assin = chave_cache(assinatura_layout(cob), sha_arquivo(v44))   # T16: o cache vale só para este layout E esta V4.4
     PASTA_COBERTURA.mkdir(parents=True, exist_ok=True)
     medidos_agora = set()
     dif_total, fora_do_limite = 0, []
@@ -756,9 +800,12 @@ def main():
         antigos = len(lista_casos) - len(faltam_caso) - len(medidos_agora & {n for n, _ in lista_casos})
         falta = relatorio_cobertura(cob, cobertos, bool(faltam_caso), matriz,
                                     f"{len(medidos_agora)} caso(s) nesta execução, {antigos} de execuções anteriores, mesmo layout {assin}")
-        check("TC-WB44-006", not falta and not faltam_caso,
+        obs = obsoletos(cob, cobertos)   # T16: item aprovado que passou a ser coberto = lista desatualizada = FAIL
+        for k in obs:
+            print(f"    OBSOLETO em NAO_COBERTOS (agora coberto): {k}")
+        check("TC-WB44-006", not falta and not faltam_caso and not obs,
               f"{len(cob)} lados, {len(cobertos & set(cob))} cobertos, {len(falta)} descoberto(s) fora de NAO_COBERTOS "
-              f"({len(NAO_COBERTOS)} aprovados), {len(matriz)} ramo(s) em matriz; casos sem medição: {faltam_caso}; "
+              f"({len(NAO_COBERTOS)} aprovados, {len(obs)} obsoleto(s)), {len(matriz)} ramo(s) em matriz; casos sem medição: {faltam_caso}; "
               f"relatório {RELATORIO_COBERTURA.relative_to(RAIZ)}")
     print(f"Tempo por caso: média {sum(tempos) / max(1, len(tempos)):.1f} s, máximo {max(tempos, default=0):.1f} s; "
           f"total {time.perf_counter() - t_ini:.0f} s")
