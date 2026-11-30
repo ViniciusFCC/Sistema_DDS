@@ -753,7 +753,7 @@ def sete(**kw):
 
 
 def estado(f, fichas=None):
-    return metas.estado_coerencia(f, fichas if fichas is not None else [f])
+    return metas.estado_coerencia(f, fichas if fichas is not None else [f], regras="v42")
 
 
 # vocabulários exatos e relações
@@ -810,7 +810,7 @@ est_nao_av = estado(F("TARGET-001")) == nao_av and estado(F("TARGET-001", papel=
     and all(estado(F("TARGET-001", papel="META", valor=v)) == nao_av for v in (None, "", "   ", "tbd", " TBD "))
 # regra 4: compromisso com e sem EDR; a regra 3 vem antes
 ok4 = F("TARGET-007", papel="META", valor="PUSH", compromisso="push por preferência do piloto", edr="EDR-061")
-est_comp = estado(ok4) == ("COMPROMISSO DECLARADO", "") and metas.texto_coerencia(ok4, [ok4]) == f"COMPROMISSO DECLARADO · {PO}"
+est_comp = estado(ok4) == ("COMPROMISSO DECLARADO", "") and metas.texto_coerencia(ok4, [ok4], regras="v42") == f"COMPROMISSO DECLARADO · {PO}"
 est_comp_sem = all(estado(F("TARGET-007", papel="META", valor="PUSH", compromisso="x", edr=e)) ==
                    ("CONFLITO", "compromisso sem EDR") for e in (None, "", "EDR-61", "edr-061", "EDR-999999", 61))
 est_comp_tbd = estado(F("TARGET-007", papel="META", valor="TBD", compromisso="x", edr="EDR-061")) == nao_av
@@ -820,27 +820,27 @@ est_comp_vazio = all(estado(F("TARGET-007", papel="META", valor="PUSH", compromi
 # COERENTE e os textos finais
 coer = F("TARGET-001", papel="CONSEQUÊNCIA", valor=2.5)
 est_coer = estado(coer) == ("COERENTE", "regras avaliadas: vocabulário e sobredeterminação") and \
-    metas.texto_coerencia(coer, [coer]) == f"COERENTE (regras avaliadas: vocabulário e sobredeterminação) · {PO}" and \
+    metas.texto_coerencia(coer, [coer], regras="v42") == f"COERENTE (regras avaliadas: vocabulário e sobredeterminação) · {PO}" and \
     estado(F("TARGET-001", papel="META", valor=0))[0] == "COERENTE"
 f_inv = F("TARGET-001", papel="meta")
-textos_ok = metas.texto_coerencia(F("TARGET-001"), [F("TARGET-001")]) == f"NÃO AVALIÁVEL: meta sem valor ou papel (TBD) · {PO}" \
-    and metas.texto_coerencia(f_inv, [f_inv]) == f"CONFLITO: Papel fora do vocabulário · {PO}" \
-    and metas.texto_coerencia(F("TARGET-001", pior_origem="? A confirmar"), [F("TARGET-001")]).endswith(" · ? A confirmar")
+textos_ok = metas.texto_coerencia(F("TARGET-001"), [F("TARGET-001")], regras="v42") == f"NÃO AVALIÁVEL: meta sem valor ou papel (TBD) · {PO}" \
+    and metas.texto_coerencia(f_inv, [f_inv], regras="v42") == f"CONFLITO: Papel fora do vocabulário · {PO}" \
+    and metas.texto_coerencia(F("TARGET-001", pior_origem="? A confirmar"), [F("TARGET-001")], regras="v42").endswith(" · ? A confirmar")
 # os quatro estados aparecem, todos do vocabulário
 todos4 = {estado(f)[0] for f in (F("TARGET-001", papel="meta"), F("TARGET-001"), ok4, coer)}
 quatro_ok = todos4 == set(metas.VOCAB["coerencia"])
 # Review Focus 5: Papel META nas 7 fichas de uma vez
 sete_meta = sete(papel="META")
 sobre7 = metas.sobredeterminadas(sete_meta)
-est7 = {f.target: metas.estado_coerencia(f, sete_meta)[0] for f in sete_meta}
-txt7 = [metas.texto_coerencia(f, sete_meta) for f in sete_meta]
+est7 = {f.target: metas.estado_coerencia(f, sete_meta, regras="v42")[0] for f in sete_meta}
+txt7 = [metas.texto_coerencia(f, sete_meta, regras="v42") for f in sete_meta]
 rf5_ok = sobre7 == {"TARGET-003", "TARGET-006", "TARGET-007"} and est7 == {
     "TARGET-001": "NÃO AVALIÁVEL", "TARGET-002": "NÃO AVALIÁVEL", "TARGET-003": "CONFLITO", "TARGET-004": "NÃO AVALIÁVEL",
     "TARGET-005": "NÃO AVALIÁVEL", "TARGET-006": "CONFLITO", "TARGET-007": "CONFLITO"} \
     and metas.pior_coerencia(txt7) == "CONFLITO" and metas.compromissos(txt7) == 0
 # com valores preenchidos, as 4 sem sobredeterminação ficam COERENTE
 sete_val = [F(t, papel="META", valor=1.0) for t in ALVOS]
-rf5b_ok = {f.target: metas.estado_coerencia(f, sete_val)[0] for f in sete_val} == {
+rf5b_ok = {f.target: metas.estado_coerencia(f, sete_val, regras="v42")[0] for f in sete_val} == {
     "TARGET-001": "COERENTE", "TARGET-002": "COERENTE", "TARGET-003": "CONFLITO", "TARGET-004": "COERENTE",
     "TARGET-005": "COERENTE", "TARGET-006": "CONFLITO", "TARGET-007": "CONFLITO"}
 # uma só META em λ_f: sem sobredeterminação
