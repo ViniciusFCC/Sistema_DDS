@@ -93,9 +93,11 @@ MOTIVO_SEM_SETUP = "sem valor real do setup"
 MOTIVO_RESIDUO = "resíduo da malha fechada"
 MOTIVO_CUSTO = "custo sem justificativa"
 MOTIVO_COERENTE_V50 = "regras avaliadas: vocabulário, sobredeterminação, malha fechada e custo"
-# Tolerância do resíduo por target (medida no Task 10 do inc. 9, docs/inc9/tolerancia-residuo.md). Target fora do dict:
-# comparação exata.
-TOL_RESIDUO: dict[str, float] = {}
+# Tolerância do resíduo por target, na unidade da grandeza: resolução numérica medida em 2026-11-30 por refinamento
+# (tools/tolerancia_residuo.py; docs/inc9/tolerancia-residuo.md; spec C6, método do EDR-056). TARGET-003 (λ_f): fórmula
+# fechada, variação 0, fica o piso de 1e-9. TARGET-006 (K, °/g): variação de até 3,5e-11 °/g com os passos ÷2 e ÷4, fica o
+# piso de 1e-9 °/g. TARGET-007 (veredito) é texto e compara exato. Target fora do dict: comparação exata.
+TOL_RESIDUO: dict[str, float] = {"TARGET-003": 1e-9, "TARGET-006": 1e-9}
 SEPARADOR = " · "                                # entre o estado e a pior origem (spec §4.4)
 PIOR_PRIMEIRO = ("CONFLITO", "NÃO AVALIÁVEL", "COMPROMISSO DECLARADO", "COERENTE")   # pior coerência no dashboard
 
