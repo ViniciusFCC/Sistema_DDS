@@ -30,9 +30,14 @@ A conta é uma estimativa: supõe a mesma aceleração lateral nos dois raios e 
 O que ela mostra é que a penalidade é pequena perto do ganho de raio, de modo que o piloto tende a andar perto dos cones.
 O R rente aos cones continua sendo o limite que interessa, e o EDR-069 não precisa reabrir por causa dela.
 
-Cabe também conferir que o carro cabe na faixa. No caso demonstrativo da V4.4 (t_r = 1,271 m, R_c = 8,3494 m, meia
-largura 0,0889 m), a borda externa da roda traseira externa fica a 8,3494 + 0,6355 + 0,0889 = 9,074 m do centro, e o
-círculo externo tem 10,625 m de raio. Sobra 1,55 m. As bitolas não são do T11; a conta tem de ser refeita com elas.
+Cabe também conferir que o carro cabe na faixa. O ponto do carro mais distante do centro da curva é a roda dianteira externa, e não a traseira externa,
+porque ela está adiantada do eixo traseiro (que passa pelo ponto a R_c do centro) pela distância entre eixos L. No caso
+demonstrativo da V4.4, com o centro em (0; R_c), R_c = 8,3494 m, a roda dianteira em x = L = 1,594 m, t_f = 1,277 m e
+meia largura de pneu 0,0889 m, a distância do centro ao eixo da roda dianteira externa é
+√(L² + (R_c + t_f/2)²) = √(1,594² + (8,3494 + 0,6385)²) = √(2,5408 + 80,7823) = 9,128 m. Somando a meia largura do pneu,
+a borda externa fica a 9,128 + 0,089 = 9,217 m do centro. O círculo externo tem 10,625 m de raio, então sobra
+10,625 − 9,217 ≈ 1,41 m, e a conclusão de que o carro cabe na faixa não muda. L e as bitolas desta conta são
+demonstrativos, não do T11; a conta tem de ser refeita com os valores do carro.
 
 ## Blocos candidatos para o Task 15
 
