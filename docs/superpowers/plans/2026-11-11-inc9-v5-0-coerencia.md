@@ -9,7 +9,7 @@ a partir da tag `v4.4`, em dois passes conferidos separadamente (9c).
 
 **Architecture:** a 9a só mexe em ferramentas e testes, sem valor novo. A 9b acrescenta `python/regulamento.py` com
 `data/regulamento.csv`, a função da parcela de tração em `python/equilibrio_linear.py`, as regras novas em
-`python/metas.py`, `python/ca07_texto.py` e `python/origens.py`, e termina num relatório para o passo do usuário. A 9c
+`python/metas.py`, `python/ca07_texto.py` e `python/contagem_origens.py`, e termina num relatório para o passo do usuário. A 9c
 acrescenta `python/nomes_v5_0.py` e `python/gerar_v5_0.py`, este com `passe_estrutura` e `passe_fisica` em blocos
 nomeados, e os testes `tests/test_v5_0.py`, `tests/test_workbook_v5_0.py` e `tests/mutation_planilha_v50.py`. Há uma
 única suíte inteira, no fim.
@@ -21,6 +21,18 @@ reserva (EDR-044), testes em script com `check()` (não pytest).
 C1 a C10, vale sobre o resto). Entrada: `docs/passagem-2026-11-11.md`.
 
 ## Itens para a aprovação do usuário (antes da execução)
+
+**Ajuste de 2026-11-30 (usuário: "Sim, ajuste"), depois dos PRs #41 a #45, todos do pneu:**
+- **EDRs:** os do incremento 9 passam a ser o EDR-072, o 073, o 074 e o 076. O EDR-071 passou a ser o do pneu com
+  pressão (PR #41), e o 075, o do pneu-1 (PR #44).
+- **Contador por Origem:** vai para `python/contagem_origens.py`, porque `python/origens.py` já existe (rótulos da V4.2,
+  EDR-062).
+- **Atribuição:** commits e PRs saem sem linha de atribuição ao assistente.
+- **Task 7:** parte do estudo do pneu-1.
+- **Branch do TC-WB43-005:** os hashes mudaram depois da reescrita do PR #45.
+- **Tempo da suíte:** a medida dá ~5h30 por motor.
+
+Nada de pneu entra na V5.0, conforme a seção "Ordem recomendada" de `docs/pneu/roteiro-modelo-de-pneu.md`.
 
 **Aprovação (usuário, 2026-11-11): A1 a A3 aprovados como estão.** D1 a D4 não foram revertidas. Os IDs da A2 estão
 autorizados; os SUS continuam para o Task 15. Cada download da A3 ainda pede o "sim" na hora (nome, fonte, tamanho).
@@ -60,10 +72,10 @@ segue rodando.
 
 | Tipo | IDs | Para quê |
 |---|---|---|
-| EDR | EDR-071 | Física do K: parcela de tração e escolha do estudo |
-| EDR | EDR-072 | Coerência completa: malha fechada, custo, efeito no objetivo, motivos do NÃO AVALIÁVEL |
-| EDR | EDR-073 | Regulamento 2027 provisório; fecha a condição do EDR-069 |
-| EDR | EDR-074 | V5.0: retirada da chave 0 na planilha, CA-07 contra a V4.4, dois passes |
+| EDR | EDR-072 | Física do K: parcela de tração e escolha do estudo |
+| EDR | EDR-073 | Coerência completa: malha fechada, custo, efeito no objetivo, motivos do NÃO AVALIÁVEL |
+| EDR | EDR-074 | Regulamento 2027 provisório; fecha a condição do EDR-069 |
+| EDR | EDR-076 | V5.0: retirada da chave 0 na planilha, CA-07 contra a V4.4, dois passes |
 | TC | TC-REG-001 e 002 | `data/regulamento.csv` × nota de fontes; leitura por nome |
 | TC | TC-KTR-001 a 003 | Oráculo da parcela de tração (sinais, vazio = V4.4, ponto de avaliação) |
 | TC | TC-COE-001 a 004 | Oráculo da coerência (malha fechada, custo, motivos, efeito no objetivo) |
@@ -104,7 +116,7 @@ Com isso, não é preciso perguntar de novo antes de cada download. Depois de ba
 
 - **D1. Função nova, sem mexer no K atual:** a parcela de tração é uma função à parte (`k_com_tracao`).
   `ParcelasK` e `parcelas_k` não mudam, o que mantém os 18 checks do equilíbrio linear.
-- **D2. Contador num módulo próprio:** o contador por Origem fica em `python/origens.py`, e não em `metas.py`, porque
+- **D2. Contador num módulo próprio:** o contador por Origem fica em `python/contagem_origens.py`, e não em `metas.py`, porque
   não é coerência de meta.
 - **D3. Quem faz a física:** as tarefas de física (Tasks 7, 8 e 10) são feitas pelo controlador da sessão. Isso segue a
   regra de custo, que permite só Sonnet nos subagentes, e substitui o "Opus nas tarefas de física" do §8 da spec. A
@@ -137,8 +149,9 @@ Com isso, não é preciso perguntar de novo antes de cada download. Depois de ba
   edição 2027.
 - **Tolerância:** zero no passe de estrutura contra a V4.4 (números, textos, booleanos e erros idênticos). Nunca
   afrouxar.
-- **Commits:** separados por propósito (cópia, higiene, engenharia, documentação), cada um terminando com
-  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- **Commits:** separados por propósito (cópia, higiene, engenharia, documentação), **sem** linha de
+  atribuição ao assistente: nada de `Co-Authored-By: Claude` nem "Generated with Claude Code" em commit ou PR (regra
+  global do usuário desde 2026-11-13).
 - **Testes durante o incremento:** só rodam os testes afetados. A suíte inteira roda uma vez, no Task 24, no Excel e no
   LibreOffice.
 - **Ações com "sim" do usuário:** push, PR, merge, tag, download e escrita no Drive. Depois de gravar no Drive, conferir
@@ -164,7 +177,7 @@ Com isso, não é preciso perguntar de novo antes de cada download. Depois de ba
 | Parte | Arquivos que cria ou muda | Não toca |
 |---|---|---|
 | 9a | `tools/rodar_testes.py`, `tests/test_executor.py`, `tests/test_v4_4.py`, `tests/test_workbook_v4_4.py`, `python/reescrita_nomes.py` (só docstring e testes), `python/nomes_v4_4.py`, `python/gerar_v4_4.py` (só a conferência do SHA), `tests/test_workbook_v4_3.py` (branch do TC-WB43-005) | `python/equilibrio*.py`, `python/escada.py`, `python/metas.py`, `python/aba_*.py`, `data/` |
-| 9b | `python/regulamento.py`, `data/regulamento.csv`, `python/equilibrio_linear.py` (só adição), `python/equilibrio.py` e `python/escada.py` (minors T4, T5 e T9; linha da escada), `python/metas.py`, `python/ca07_texto.py`, `python/origens.py`, `tools/estudo_k_tracao.py`, `tests/test_regulamento.py`, `tests/test_k_tracao.py`, `tests/test_coerencia.py`, `tests/test_origens.py`, `tests/test_v4_3.py` (T9), `docs/regulamento/`, `docs/inc9/`, `docs/Engineering_Decision_Register.md` (triagem e rascunhos) | `excel/`, `tools/rodar_testes.py` (até o Task 23) |
+| 9b | `python/regulamento.py`, `data/regulamento.csv`, `python/equilibrio_linear.py` (só adição), `python/equilibrio.py` e `python/escada.py` (minors T4, T5 e T9; linha da escada), `python/metas.py`, `python/ca07_texto.py`, `python/contagem_origens.py`, `tools/estudo_k_tracao.py`, `tests/test_regulamento.py`, `tests/test_k_tracao.py`, `tests/test_coerencia.py`, `tests/test_origens.py`, `tests/test_v4_3.py` (T9), `docs/regulamento/`, `docs/inc9/`, `docs/Engineering_Decision_Register.md` (triagem e rascunhos) | `excel/`, `tools/rodar_testes.py` (até o Task 23) |
 | 9c | `python/nomes_v5_0.py`, `data/nomes_V5_0.csv`, `python/gerar_v5_0.py`, `python/aba_*.py` (funções novas, só por adição), `tests/test_v5_0.py`, `tests/test_workbook_v5_0.py`, `tests/mutation_planilha_v50.py`, `tools/rodar_testes.py`, `docs/registro-de-versoes-V5_0*.md`, `CLAUDE.md`, `excel/FSAE_EV_Suspension_Fase1_V5_0.xlsx` | — |
 
 O merge segue esta ordem: os PRs da 9a, depois a 9b (um PR, com o relatório do passo), e por fim a 9c. A 9c parte de
@@ -176,7 +189,7 @@ uma `main` que já tem as duas anteriores.
 
 ### Task 1: branch do TC-WB43-005 atualizada e PR próprio
 
-**Files:** branch `claude/adoring-morse-84a3d8` (commits ab2cb30, 3028748 e 2b9cd26); `tools/rodar_testes.py`,
+**Files:** branch `claude/adoring-morse-84a3d8` (commits d1c7ae6 e c3887af sobre 1b43c02; hashes depois da reescrita do PR #45); `tools/rodar_testes.py`,
 `tests/test_executor.py` e `tests/test_workbook_v4_3.py`, conforme o merge.
 
 - [ ] **Step 1:** numa worktree da branch, trazer `origin/main` (`git merge origin/main`). Num conflito em
@@ -187,8 +200,8 @@ uma `main` que já tem as duas anteriores.
 - [ ] **Step 3:** `DDS_RECALC=libreoffice uv run python -X utf8 tests/test_workbook_v4_3.py` deve dar 2 PASS e 1 PULADO,
   com o código de saída que o executor aceita. Depois o mesmo no Excel, que deve dar 3/3. O Excel roda em segundo
   plano, porque leva até 45 min.
-- [ ] **Step 4:** commit do merge. **Push e PR só com o "sim" do usuário.** Descrição no padrão do PR #37, com o
-  "🤖 Generated with [Claude Code](https://claude.com/claude-code)".
+- [ ] **Step 4:** commit do merge. **Push e PR só com o "sim" do usuário.** Descrição no padrão do PR #37, sem linha de
+  atribuição ao assistente.
 
 ### Task 2: minors do executor e das ferramentas (T1, T14, T18)
 
@@ -300,6 +313,18 @@ uma `main` que já tem as duas anteriores.
 
 **Files:** Create `tools/estudo_k_tracao.py`, `docs/inc9/estudo-k-tracao.md`.
 
+**Entrada do pneu-1 (ajuste de 2026-11-30):** o estudo `docs/pneu/sensibilidade-e-arrasto.md` (EDR-075, PR #44), na
+§6, já mediu o arrasto induzido pela deriva como tamanho de efeito. O item 15 ficou "não avaliado" por falta de um Crr
+com fonte. O Task 7 parte desse estudo:
+- reaproveita o caso `data/casos/caso_pneu1_demonstrativo.json` e as funções de `python/sensibilidade_pneu.py` onde
+  servirem;
+- cita a mesma lacuna do Crr ("a confirmar");
+- não refaz a medição do arrasto.
+
+O que o Task 7 traz de novo é a parcela no K: a direta e a de rigidez, cada uma com o seu sinal. Antes, conferir se o
+`fx_exigido_traseira` na forma v43 e o arrasto do pneu-1 usam a mesma definição. Se divergirem, a diferença fica
+registrada no estudo, e nenhuma das duas é escolhida em silêncio.
+
 **Interfaces:**
 - Consumes: `equilibrio.fx_exigido_traseira(caso, ay_ms2, formas=FORMAS_V43)`; o caso sintético da escada
   (`tools/relatorio_escada.py --caso-sintetico`); `tire_model` (o PAC2002 combinado já implementado).
@@ -325,7 +350,7 @@ uma `main` que já tem as duas anteriores.
   4. sem saturação, a forma (i);
   5. se a parcela for desprezível, dizer isso.
 
-  A escolha vai para o estudo e para o rascunho do EDR-071 (Task 14).
+  A escolha vai para o estudo e para o rascunho do EDR-072 (Task 14).
 - [ ] **Step 6:** commit `docs: estudo da parcela de tração no K (inc. 9, caso sintético)`.
 
 ### Task 8: oráculo da parcela de tração (TC-KTR-001 a 003; feito pelo controlador)
@@ -452,13 +477,13 @@ uma `main` que já tem as duas anteriores.
 
 ### Task 13: contador por Origem e roteiro de entrada (TC-ORG-001)
 
-**Files:** Create `python/origens.py`, `tests/test_origens.py`, `docs/v5-0/roteiro-entrada-t11.md`.
+**Files:** Create `python/contagem_origens.py`, `tests/test_contagem_origens.py`, `docs/v5-0/roteiro-entrada-t11.md`.
 
 **Interfaces:**
 - Produces:
-  - `origens.celulas_com_origem(wb) -> list[tuple[str, str, str]]`, que devolve (aba, célula de entrada, nome da
+  - `contagem_origens.celulas_com_origem(wb) -> list[tuple[str, str, str]]`, que devolve (aba, célula de entrada, nome da
     célula de Origem), a partir de `atualizar_planilha.celulas_de_entrada()` e dos nomes `org_*`;
-  - `origens.contar(valores: dict[str, object]) -> dict[str, int]`, com chave = texto da Origem e mais `"(vazia)"`.
+  - `contagem_origens.contar(valores: dict[str, object]) -> dict[str, int]`, com chave = texto da Origem e mais `"(vazia)"`.
 - [ ] **Step 1: teste antes.** O TC-ORG-001, na V4.4 de `excel/`, confere que cada `org_*` tem uma entrada
   correspondente, que a soma das contagens = número de entradas com Origem, e que nenhum texto fica fora de
   `Lista_Origens`, a não ser `"(vazia)"`.
@@ -467,13 +492,13 @@ uma `main` que já tem as duas anteriores.
   e a Origem e a Fonte a escolher.
 - [ ] **Step 3:** testes OK; commit `feat: contador por Origem e roteiro de entrada do T11`.
 
-### Task 14: triagem dos EDRs e rascunhos dos EDR-071 a 073
+### Task 14: triagem dos EDRs e rascunhos dos EDR-072 a 074
 
 - [ ] **Step 1:** nos corpos de EDR-023, 024, 033, 036 e 040, acrescentar a linha `**Triagem (2026-11-xx, inc. 9):**
   aguarda <dado>; reabre com <critério>`, pela tabela da spec §4.7. O status não muda.
-- [ ] **Step 2:** escrever os EDR-071 (estudo do K), 072 (coerência) e 073 (regulamento e condição do EDR-069) como
+- [ ] **Step 2:** escrever os EDR-072 (estudo do K), 073 (coerência) e 074 (regulamento e condição do EDR-069) como
   PROPOSED, com alternativas e evidências, e o índice com a contagem conferida.
-- [ ] **Step 3:** commit `docs: triagem dos EDRs em AWAITING_DECISION e EDR-071 a 073 propostos`.
+- [ ] **Step 3:** commit `docs: triagem dos EDRs em AWAITING_DECISION e EDR-072 a 074 propostos`.
 
 ### Task 15: relatório do passo do usuário (C10) — PARADA
 
@@ -613,12 +638,12 @@ uma `main` que já tem as duas anteriores.
 ### Task 23: executor, registro de versões, EDRs, CLAUDE.md e LEIA-ME
 
 - [ ] **Step 1:** em `tools/rodar_testes.py`, os itens novos são:
-  - `tests/test_regulamento.py`, `test_k_tracao.py`, `test_coerencia.py`, `test_origens.py`, `test_v5_0.py`;
+  - `tests/test_regulamento.py`, `test_k_tracao.py`, `test_coerencia.py`, `test_contagem_origens.py`, `test_v5_0.py`;
   - `tests/test_workbook_v5_0.py`, com o limite medido;
   - `tests/mutation_planilha_v50.py`.
 
   A `DEPENDENCIAS` de cada um inclui `excel/FSAE_EV_Suspension_Fase1_V5_0.xlsx` e `data/regulamento.csv`.
-- [ ] **Step 2:** `docs/registro-de-versoes-V5_0.md`, o EDR-074 (IMPLEMENTED) e os EDR-071 a 073 passados a IMPLEMENTED,
+- [ ] **Step 2:** `docs/registro-de-versoes-V5_0.md`, o EDR-076 (IMPLEMENTED) e os EDR-072 a 074 passados a IMPLEMENTED,
   com o índice e a contagem conferidos. No CLAUDE.md: a situação da V5.0, os comandos e as contagens esperadas. O
   LEIA-ME do Drive vai em `build/drive-v5.0/`, com uma seção "o que mudou para você" de meia página (C10).
 - [ ] **Step 3:** commits separados (executor, documentos).
@@ -632,11 +657,11 @@ uma `main` que já tem as duas anteriores.
   Na worktree principal, rodar `DDS_RECALC=excel uv run python -X utf8 tools/rodar_testes.py --saida
   docs/migracao/verificacao-inc9-excel.md --titulo "..."`. Na segunda, rodar ao mesmo tempo
   `DDS_RECALC=libreoffice ... --saida <worktree principal>/docs/migracao/verificacao-inc9-libreoffice.md`. As duas vão
-  em segundo plano (~4 h) e com `DDS_SEM_CACHE=1`. O log informa o commit C das duas. Item que estourar o limite de
+  em segundo plano (~5h30 cada, medido em 2026-11) e com `DDS_SEM_CACHE=1`. O log informa o commit C das duas. Item que estourar o limite de
   tempo é refeito sozinho, já com a outra suíte terminada; o log complementar segue o padrão do inc. 8. No fim, remover
   a segunda worktree.
 - [ ] **Step 2:** todos os itens PASS, ou PULADO pela regra. Qualquer FAIL volta ao task dono, e a suíte é refeita só
-  com a aprovação do usuário. Os EDR-071 a 074 passam a VERIFIED; commit dos logs.
+  com a aprovação do usuário. Os EDR-072, 073, 074 e 076 passam a VERIFIED; commit dos logs.
 
 ### Task 25: fechamento (cada passo com o "sim" do usuário)
 
@@ -655,7 +680,7 @@ uma `main` que já tem as duas anteriores.
 
 | Sessão | Tasks | Modelo | Depende de |
 |---|---|---|---|
-| S1 (9a) | 1 a 4 | Sonnet | — (paralela à S2 e à S3; Excel só depois da suíte da `elegant-tesla-cfe8e8`) |
+| S1 (9a) | 1 a 4 | Sonnet | — (paralela à S2 e à S3; antes de usar Excel ou LibreOffice, conferir que nenhuma suíte de outra sessão está rodando) |
 | S2 (9b-1) | 5, 6, 12, 13, 14 | Sonnet; o controlador lê o regulamento | A2 e A3 aprovados |
 | S3 (9b-2) | 7 a 11 já; 15 depois | controlador (física) e Sonnet (resto) | Tasks 7 a 11: nada (paralela à S1 e à S2, otimização 1); Task 15: S2 (Task 6 e 14) |
 
