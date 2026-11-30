@@ -6,6 +6,7 @@ Roda como script: uv run python -X utf8 tests/test_ca07_texto.py
 """
 import subprocess
 import tempfile
+import zipfile
 from pathlib import Path
 
 from openpyxl import Workbook
@@ -23,7 +24,7 @@ def check(name, condition, detail=""):
     print(f"[{status}] {name}  {detail}")
 
 
-def montar(caminho, abas, nomes=None):
+def montar(caminho, abas, nomes=None, nomes_aba=None):
     """abas: {aba: {celula: valor}}; nomes: {nome: destino}. Grava e devolve o caminho."""
     wb = Workbook()
     wb.remove(wb.active)
@@ -33,8 +34,23 @@ def montar(caminho, abas, nomes=None):
             ws[c] = v
     for n, destino in (nomes or {}).items():
         wb.defined_names[n] = DefinedName(n, attr_text=destino)
+    for aba, nms in (nomes_aba or {}).items():
+        for n, destino in nms.items():
+            wb[aba].defined_names[n] = DefinedName(n, attr_text=destino)
     wb.save(caminho)
     return caminho
+
+
+def com_decimal(origem, destino):
+    """Cópia de `origem` em que o <v> inteiro das células vira decimal ('5' -> '5.0'): o openpyxl grava 5.0 como 5,
+    então o arquivo é reescrito no XML para ter um float de verdade."""
+    with zipfile.ZipFile(origem) as zi, zipfile.ZipFile(destino, "w", zipfile.ZIP_DEFLATED) as zo:
+        for item in zi.infolist():
+            dados = zi.read(item.filename)
+            if item.filename.startswith("xl/worksheets/sheet"):
+                dados = dados.replace(b"<v>1</v>", b"<v>1.0</v>").replace(b"<v>5</v>", b"<v>5.0</v>")
+            zo.writestr(item, dados)
+    return destino
 
 
 BASE = {"A": {"A1": "x", "B2": "=SOMA(A1)", "C3": 5}, "B": {"A1": "y"}}
@@ -85,6 +101,38 @@ with tempfile.TemporaryDirectory() as tmp:
     d = ca.comparar(ref, mud, set())
     check("CA07-texto: nome com destino alterado dá uma diferença",
           len(d) == 1 and d[0]["cel"] == "n_a" and d[0]["ref"] == "A!$A$1" and d[0]["nova"] == "A!$A$2", str(d))
+
+    check("CA07-texto: nome com destino alterado e declarado como removido ou novo ainda dá diferença",
+          len(ca.comparar(ref, mud, set(), nomes_removidos={"n_a"})) == 1
+          and len(ca.comparar(ref, mud, set(), nomes_novos={"n_a"})) == 1)
+
+    # tipo conta: 1 -> TRUE e 5 -> 5.0
+    tr = montar(t / "tr.xlsx", {"A": {"A1": 1}}, None)
+    bo = montar(t / "bo.xlsx", {"A": {"A1": True}}, None)
+    fl = com_decimal(tr, t / "fl.xlsx")
+    check("CA07-texto: 1 para TRUE dá diferença", len(ca.comparar(tr, bo, set())) == 1)
+    check("CA07-texto: 1 para 1.0 dá diferença", len(ca.comparar(tr, fl, set())) == 1)
+    c5 = montar(t / "c5.xlsx", {"A": {"A1": 5}}, None)
+    c5f = com_decimal(c5, t / "c5f.xlsx")
+    check("CA07-texto: 5 para 5.0 dá diferença", len(ca.comparar(c5, c5f, set())) == 1)
+    check("CA07-texto: mesmo valor e mesmo tipo não dá diferença", ca.comparar(c5, c5, set()) == [])
+
+    # nomes de escopo de aba
+    ab_r = montar(t / "abr.xlsx", BASE, None, {"A": {"loc": "A!$A$1"}})
+    ab_i = montar(t / "abi.xlsx", BASE, None, {"A": {"loc": "A!$A$1"}})
+    ab_s = montar(t / "abs.xlsx", BASE, None, None)
+    ab_m = montar(t / "abm.xlsx", BASE, None, {"A": {"loc": "A!$B$2"}})
+    check("CA07-texto: nome de aba igual dá []", ca.comparar(ab_r, ab_i, set()) == [])
+    d = ca.comparar(ab_r, ab_s, set())
+    check("CA07-texto: nome de aba removido sem declaração dá uma diferença",
+          len(d) == 1 and d[0]["aba"] == "A" and d[0]["cel"] == "loc" and d[0]["ref"] == "A!$A$1"
+          and d[0]["nova"] is None, str(d))
+    check("CA07-texto: nome de aba removido declarado como '<aba>!<nome>' não dá diferença",
+          ca.comparar(ab_r, ab_s, set(), nomes_removidos={"A!loc"}) == [])
+    check("CA07-texto: nome de aba novo sem declaração dá diferença e declarado não",
+          len(ca.comparar(ab_s, ab_r, set())) == 1 and ca.comparar(ab_s, ab_r, set(), nomes_novos={"A!loc"}) == [])
+    check("CA07-texto: nome de aba com destino alterado dá diferença mesmo declarado",
+          len(ca.comparar(ab_r, ab_m, set(), nomes_removidos={"A!loc"}, nomes_novos={"A!loc"})) == 1)
 
     # aba nova: uma diferença por célula
     nab = dict(BASE)

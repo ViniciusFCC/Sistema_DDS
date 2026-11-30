@@ -6,13 +6,14 @@ de mudanças. Independente do gerador: não importa gerar_v5_0 nem nenhum gerado
 Regras:
 - compara toda célula que tem valor em qualquer das duas, em todas as abas de qualquer das duas; valor None contra
   não-None é diferença; aba que só existe de um lado dá uma diferença por célula;
-- nomes definidos: compara os nomes do nível da pasta de trabalho (`wb.defined_names`). Cada diferença é
-  `{aba: "", cel: "<nome>", ref: <attr_text na referência ou None>, nova: <attr_text na nova ou None>}`:
+- tipo conta: 1, 1.0 e TRUE são diferentes entre si (tolerância zero; comparação por (tipo, valor));
+- nomes definidos, do nível da pasta de trabalho (`wb.defined_names`) e de escopo de aba (`ws.defined_names`). Cada
+  diferença é `{aba: <aba do escopo ou "">, cel: "<nome>", ref: <attr_text na referência ou None>, nova: <attr_text
+  na nova ou None>}`. Nos conjuntos `nomes_removidos` e `nomes_novos`, o nome de escopo de aba entra como "<aba>!<nome>":
     * nome só na referência e fora de `nomes_removidos`  -> diferença (nova = None);
     * nome só na nova e fora de `nomes_novos`            -> diferença (ref = None);
-    * nome nas duas com destino (attr_text) diferente e fora de `nomes_removidos` e de `nomes_novos`
-      -> diferença (as duas pontas preenchidas). Nome com destino alterado precisa ser declarado em um dos dois conjuntos.
-  Nomes com escopo de aba (ws.defined_names) não são comparados.
+    * nome nas duas com destino (attr_text) diferente    -> sempre diferença; os conjuntos declarados só isentam
+      nomes ausentes de um dos lados.
 """
 import hashlib
 import subprocess
@@ -35,9 +36,17 @@ def _celulas(wb) -> dict:
 
 
 def _nomes(wb) -> dict:
-    return {n: dn.attr_text for n, dn in wb.defined_names.items()}
+    """{(aba, nome): attr_text}; aba = "" para nome da pasta de trabalho."""
+    out = {("", n): dn.attr_text for n, dn in wb.defined_names.items()}
+    for ws in wb.worksheets:
+        for n, dn in ws.defined_names.items():
+            out[(ws.title, n)] = dn.attr_text
+    return out
 
 
+def _chave(valor):
+    """Chave de comparação que separa bool, int, float e str (1, 1.0 e True não se confundem)."""
+    return (type(valor).__name__, valor)
 
 
 def comparar(ref, nova, catalogo, nomes_removidos=frozenset(), nomes_novos=frozenset()) -> list[dict]:
@@ -56,20 +65,19 @@ def comparar(ref, nova, catalogo, nomes_removidos=frozenset(), nomes_novos=froze
         if chave in catalogo:
             continue
         a, b = cr.get(chave), cn.get(chave)
-        if a != b:
+        if _chave(a) != _chave(b):
             difs.append({"aba": chave[0], "cel": chave[1], "ref": a, "nova": b})
-    declarados = set(nomes_removidos) | set(nomes_novos)
-    for nome in sorted(set(nr) | set(nn)):
-        a, b = nr.get(nome), nn.get(nome)
+    for chave in sorted(set(nr) | set(nn)):
+        aba, nome = chave
+        id_decl = f"{aba}!{nome}" if aba else nome
+        a, b = nr.get(chave), nn.get(chave)
         if a == b:
             continue
-        if a is not None and b is None and nome in nomes_removidos:
+        if a is not None and b is None and id_decl in nomes_removidos:
             continue
-        if a is None and b is not None and nome in nomes_novos:
+        if a is None and b is not None and id_decl in nomes_novos:
             continue
-        if a is not None and b is not None and nome in declarados:
-            continue
-        difs.append({"aba": "", "cel": nome, "ref": a, "nova": b})
+        difs.append({"aba": aba, "cel": nome, "ref": a, "nova": b})
     return difs
 
 
