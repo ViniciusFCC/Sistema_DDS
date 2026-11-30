@@ -228,11 +228,28 @@ def tokens(v):
 
 
 def rodar(tc: str, fn) -> None:
-    """Roda um TC; qualquer exceção (inclusive SystemExit) vira FAIL com o tipo e a mensagem, nunca aborta o script."""
+    """Roda um TC; qualquer exceção (Exception) vira FAIL com o tipo e a mensagem, nunca aborta o script."""
     try:
         fn()
-    except BaseException as e:   # falha ruidosa, nunca silenciosa
+    except Exception as e:   # falha ruidosa, nunca silenciosa; Ctrl+C (KeyboardInterrupt) propaga
         check(f"TC-WB44-{tc}", False, f"exceção {type(e).__name__}: {str(e)[:300]}")
+
+
+def pre_checagem_ctrl_c() -> bool:
+    """Ctrl+C (KeyboardInterrupt simulado) dentro de um TC propaga, e uma exceção comum vira FAIL (fora da contagem)."""
+    def interrompe():
+        raise KeyboardInterrupt
+
+    def falha():
+        raise ValueError("simulada")
+
+    propagou = raises(lambda: rodar("CTRL-C", interrompe), KeyboardInterrupt)
+    n = len(results)
+    rodar("EXC", falha)
+    virou_fail = len(results) == n + 1 and results[-1][1] == "FAIL"
+    if virou_fail:
+        results.pop()   # o FAIL simulado não entra na contagem
+    return propagou and virou_fail
 
 
 def main():
@@ -255,7 +272,7 @@ def main():
             rodar("001", lambda: tc_001(tmp, openpyxl_44()))
             try:
                 abrir()
-            except BaseException as e:
+            except Exception as e:
                 for n in ("002", "003", "004"):
                     check(f"TC-WB44-{n}", False, f"não abriu as planilhas: {type(e).__name__}: {str(e)[:300]}")
                 return
@@ -404,8 +421,10 @@ def tc_004(tmp: Path, v43: Path, wb43, wb44) -> None:
     intocados = [k for k in base if k not in sint]
     intocados_ok = bool(escritos) and set(base) <= set(escritos) and all(
         k in escritos and dp.iguais(escritos[k], base[k]) for k in intocados)
-    # tudo o que não foi perturbado fica igual à V4.3 (igual_ao_padrao): nomes de dado fora do conjunto sintético
-    mig_ok = cod == 0 and "| Conflitos (não escritos) | 0 |" in txt and "| Faltando na versão nova | 0 |" in txt         and "Resultado: **PASS**" in txt and levados == len(sint) and sem_mudanca == 0 and intocados_ok and len(sint) > 100
+    # tudo o que não foi perturbado fica igual à V4.3 (dp.iguais): nomes de dado fora do conjunto sintético
+    mig_ok = (cod == 0 and "| Conflitos (não escritos) | 0 |" in txt and "| Faltando na versão nova | 0 |" in txt
+              and "Resultado: **PASS**" in txt and levados == len(sint) and sem_mudanca == 0 and intocados_ok
+              and len(sint) > 100)
     check("TC-WB44-004: migração por nome: os nomes da V4.3 existem na V4.4 com o mesmo destino e os 24 novos não existem na "
           "V4.3; viva V4.3 com valores SINTÉTICOS DE TESTE em todos os nomes de dado migra para a V4.4 com código 0, "
           "0 conflito, Faltando 0, Resultado PASS, todos os dados levados e os intocados iguais aos da V4.3",
@@ -425,11 +444,13 @@ if __name__ == "__main__":
     print(f"Pré-checagem dos 24 nomes novos (fora da contagem): {'OK' if ok_nomes else 'FALHOU'}")
     try:
         ok_ger = pre_checagem_gerador()
-    except BaseException as e:   # falha ruidosa, nunca silenciosa
+    except Exception as e:   # falha ruidosa, nunca silenciosa
         ok_ger = False
         print(f"  gerador: {type(e).__name__}: {e}")
     print(f"Pré-checagem do gerador da V4.4 (fora da contagem): {'OK' if ok_ger else 'FALHOU'}")
-    ok_pre = ok_pre and ok_nomes and ok_ger
+    ok_ctrl_c = pre_checagem_ctrl_c()
+    print(f"Pré-checagem do Ctrl+C (fora da contagem): {'OK' if ok_ctrl_c else 'FALHOU'}")
+    ok_pre = ok_pre and ok_nomes and ok_ger and ok_ctrl_c
     print(f"Pré-checagem da regra da troca (fora da contagem): {'OK' if ok_pre else 'FALHOU'}")
     main()
     n_pass = sum(1 for _, s, _ in results if s == "PASS")

@@ -397,9 +397,16 @@ def rodar_lista_mutacao(mutacoes, pulavel, pulados, resumo, md) -> None:
 
 
 def argumentos_planilha(script: str, ref30: Path | None = None) -> list[str]:
-    """Argumentos de cada teste da planilha (CA-09), conforme o nome do script; `ref30` é a V3.0 de referência."""
-    return [str(ref30)] if script.endswith("suspensao.py") else [str(RAIZ / CAMINHO_V40)] if script.endswith("_v4_0.py") else [] if script.endswith(("_v4_1.py", "_v4_2.py", "_v4_3.py", "_v4_4.py")) else [
-            str(ref30), str(RAIZ / "excel" / "FSAE_EV_Suspension_Fase1_V2.1.xlsx"), str(RAIZ / "data" / "layout_V2_4.json"),
+    """Argumentos de cada teste da planilha (CA-09), conforme o nome do script; `ref30` é a V3.0 de referência.
+    Sem `ref30` (None) o argumento é omitido, e nunca vira o texto "None"."""
+    ref = [str(ref30)] if ref30 is not None else []
+    if script.endswith("suspensao.py"):
+        return ref
+    if script.endswith("_v4_0.py"):
+        return [str(RAIZ / CAMINHO_V40)]
+    if script.endswith(("_v4_1.py", "_v4_2.py", "_v4_3.py", "_v4_4.py")):
+        return []
+    return [*ref, str(RAIZ / "excel" / "FSAE_EV_Suspension_Fase1_V2.1.xlsx"), str(RAIZ / "data" / "layout_V2_4.json"),
             str(RAIZ / "data" / "Hoosier_R25B_13x7_TTC_provisional.tir")]
 
 
