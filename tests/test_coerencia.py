@@ -20,7 +20,7 @@ def check(name, condition, detail=""):
 
 
 PO = "○ Estimativa"
-TOL = 0.005   # tolerância explícita dos testes de regra (DEMONSTRATIVA);
+TOL = 0.005   # tolerância explícita dos testes de regra (DEMONSTRATIVA); TC-COE-001 (b) usa a medida, TOL_RESIDUO
 
 
 def F(target="TARGET-003", **kw):
@@ -45,15 +45,22 @@ sem_resultado = est(F(valor_setup="barra B2", resultado_com_setup=None))
 texto_ok = est(F("TARGET-007", valor="PUSH", valor_setup="barra B2", resultado_com_setup="PUSH"))
 texto_ruim = est(F("TARGET-007", valor="PUSH", valor_setup="barra B2", resultado_com_setup="LOOSE"))
 res = metas.residuo(F(valor_setup="barra B2", resultado_com_setup=0.57))
+# (b) a tolerância medida (Task 10): dentro de TOL_RESIDUO["TARGET-003"] é COERENTE; 10× fora é CONFLITO
+t003 = metas.TOL_RESIDUO.get("TARGET-003")
+med_ok = (t003 is not None and t003 > 0.0
+          and metas.estado_coerencia(F(valor_setup="b", resultado_com_setup=0.55 + 0.5 * t003),
+                                     [F()])[0] == "COERENTE"
+          and metas.estado_coerencia(F(valor_setup="b", resultado_com_setup=0.55 + 10 * t003), [F()])
+          == ("CONFLITO", metas.MOTIVO_RESIDUO))
 ok_001 = (sem_setup == ("NÃO AVALIÁVEL", metas.MOTIVO_SEM_SETUP) and setup_tbd == sem_setup
           and dentro == ("COERENTE", metas.MOTIVO_COERENTE_V50) and borda[0] == "COERENTE"
           and fora == ("CONFLITO", metas.MOTIVO_RESIDUO) and sem_resultado == ("CONFLITO", metas.MOTIVO_RESIDUO)
           and texto_ok[0] == "COERENTE" and texto_ruim == ("CONFLITO", metas.MOTIVO_RESIDUO)
-          and res is not None and math.isclose(res, 0.02, abs_tol=1e-12) and metas.residuo(F()) is None)
+          and res is not None and math.isclose(res, 0.02, abs_tol=1e-12) and metas.residuo(F()) is None and med_ok)
 check("TC-COE-001: sem setup = NÃO AVALIÁVEL (sem valor real do setup); resíduo dentro de tol = COERENTE; fora = "
-      "CONFLITO (resíduo da malha fechada); veredito por texto exato",
+      "CONFLITO (resíduo da malha fechada); veredito por texto exato; e a tolerância medida (TOL_RESIDUO) decide",
       ok_001, f"sem={sem_setup} dentro={dentro} fora={fora} borda={borda} tbd={setup_tbd} sem_res={sem_resultado} "
-              f"txt={texto_ok}/{texto_ruim} res={res}")
+              f"txt={texto_ok}/{texto_ruim} res={res} TOL_RESIDUO[003]={t003} med_ok={med_ok}")
 
 # ---------------- TC-COE-002 : custo ----------------
 base_ok = dict(valor_setup="barra B2", resultado_com_setup=0.55)
@@ -86,20 +93,20 @@ except ValueError:
     regra_ruim = True
 # Ficha-exemplo (docs/metas/ficha-exemplo.md): TARGET-003, λ_f, DEMONSTRATIVA; um campo muda por estado.
 EX = dict(target="TARGET-003", valor=0.55, papel="META", ciclo="APPROVED", congelamento="F2", compromisso=None, edr=None,
-          pior_origem="○ Estimativa", valor_setup="barra dianteira B2 (DEMONSTRATIVO)", resultado_com_setup=0.551,
+          pior_origem="○ Estimativa", valor_setup="barra dianteira B2 (DEMONSTRATIVO)", resultado_com_setup=0.55,
           custo_ms2=None)
-TOL_EX = {"TARGET-003": 0.005}   # a mesma tolerância escrita na ficha-exemplo (DEMONSTRATIVA)
+# a ficha-exemplo usa a tolerância medida (metas.TOL_RESIDUO, Task 10)
 passos = [
     ("0. ficha completa", {}, ("COERENTE", metas.MOTIVO_COERENTE_V50)),
     ("1. Target = TBD", {"valor": "TBD"}, ("NÃO AVALIÁVEL", metas.MOTIVO_TBD)),
     ("2. sem setup", {"valor_setup": None}, ("NÃO AVALIÁVEL", metas.MOTIVO_SEM_SETUP)),
-    ("3. resultado 0,580", {"resultado_com_setup": 0.580}, ("CONFLITO", metas.MOTIVO_RESIDUO)),
+    ("3. resultado 0,5426", {"resultado_com_setup": 0.5426}, ("CONFLITO", metas.MOTIVO_RESIDUO)),
     ("4. custo 0,3 com EDR", {"custo_ms2": 0.3, "edr": "EDR-073"}, ("COMPROMISSO DECLARADO", "")),
 ]
 ex_ok, ex_det = True, []
 for nome, muda, esperado in passos:
     f = metas.Ficha(**{**EX, **muda})
-    obtido = metas.estado_coerencia(f, [f], tol=TOL_EX)
+    obtido = metas.estado_coerencia(f, [f])
     ex_ok = ex_ok and obtido == esperado
     ex_det.append(f"{nome}: {obtido}")
 ok_003 = (tbd_sem == ("NÃO AVALIÁVEL", metas.MOTIVO_TBD) and papel_tbd == ("NÃO AVALIÁVEL", metas.MOTIVO_TBD)
