@@ -585,3 +585,125 @@ def cruzamento_transferencia(caso, ay_ms2: float, *, formas=_eq.FORMAS_V42) -> d
     saida["eps_r"] = 2.0 * br * dfr ** 2 / cr
     saida["eps"] = saida["eps_f"] if W_f >= W_r else saida["eps_r"]
     return saida
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Parcela de tração no K (incremento 9, Task 8; estudo docs/inc9/estudo-k-tracao.md; EDR-072 proposto). Só adição:
+# ParcelasK e parcelas_k não mudam (decisão D1 do plano do inc. 9).
+# ---------------------------------------------------------------------------------------------------------------------
+
+FORMAS_TRACAO = ("direta", "direta+rigidez")
+MOTIVO_SEM_TRACAO = "sem CdA e Crr: parcela de tração não avaliada"
+
+
+@_dc.dataclass(frozen=True)
+class ParcelaTracao:
+    """Parcela de tração no K em a_y [m/s²], em rad/(m/s²) (K > 0 = subesterço; EDR-002).
+
+    fx_r_N: Fx exigido na traseira [N] (equilibrio.fx_exigido_traseira, forma v43). fx_f_N: −Crr·W_f [N] (rolamento da
+    dianteira). k_direto: eq. 6-67 do Gillespie, termo 3. k_rigidez: perda de C_α da traseira com o κ do Fx (PAC2002
+    combinado); None na forma "direta". k_tracao: a soma da forma. Sem CdA e Crr: k_tracao = 0.0 (o K da V4.4) e motivo
+    = MOTIVO_SEM_TRACAO. Sem número: k_tracao None, com motivo.
+    """
+    ay_ms2: float
+    fx_r_N: float | None
+    fx_f_N: float | None
+    k_direto: float | None
+    k_rigidez: float | None
+    k_tracao: float | None
+    forma: str
+    motivo: str | None
+
+
+def _fy_eixo_kappa(caso, rodas: tuple, fz_u: dict, gam_u: dict, alfa_ref: float, kappas: dict, *, formas) -> float:
+    """Σ Fy do eixo [N, ISO] com κ por roda: equilibrio.fy_eixo_limitado com κ ≠ 0 (Δα de toe e Ackermann, cos δ_ref)."""
+    dal = _eq.deriva_total(caso, formas=formas)
+    soma = sum(_tm.wheel_forces(caso.ds, c, fz_u[c], alfa_ref + dal[c], gam_u[c], kappas[c])[1] for c in rodas)
+    return soma * _eq._cos_dianteira(caso, rodas)
+
+
+def _rigidez_traseira_com_fx(caso, ay_ms2: float, alfa_0: float, fx_eixo: float, *, formas):
+    """(C_r' [N/rad], motivo): C_α do eixo traseiro em α_ref = alfa_0, com Fz e γ de a_y (limitados, EDR-056) e o κ de
+    cada roda que dá Fx = fx_eixo/2 no α da roda (diferencial aberto; mmm._kappa_para_fx, Fx do PAC2002 combinado).
+
+    Derivada central em α_ref com κ fixo, com o passo de `_rigidez_eixo`. Sem κ (Fx acima do atrito) ou C_r' <= 0:
+    (None, motivo).
+    """
+    import mmm as _mmm   # aqui dentro: mmm importa equilibrio, e equilibrio_linear não deve depender dele no import
+    rodas = _eq._rodas("R")
+    fz = _eq.cargas(caso, ay_ms2)
+    desc = _eq._descolamento(fz, rodas)
+    if desc is not None:
+        return None, desc
+    fz_u, gam_u, _ = _eq._entrada_limitada(caso, rodas, fz, _eq.camber(caso, ay_ms2))
+    dal = _eq.deriva_total(caso, formas=formas)
+    try:
+        kap = {c: _mmm._kappa_para_fx(caso, c, fz_u[c], alfa_0 + dal[c], gam_u[c], fx_eixo / 2.0) for c in rodas}
+        h = _H_ALFA_RIGIDEZ
+        c = -(_fy_eixo_kappa(caso, rodas, fz_u, gam_u, alfa_0 + h, kap, formas=formas)
+              - _fy_eixo_kappa(caso, rodas, fz_u, gam_u, alfa_0 - h, kap, formas=formas)) / (2.0 * h)
+    except (_mmm._Falha, _tm.TireRangeError) as exc:
+        return None, str(exc)
+    if not c > 0.0:
+        return None, f"C_α do eixo R com tração = {_eq._num(c, '.1f')} N/rad ≤ 0"
+    return c, None
+
+
+def parcela_tracao(caso, ay_ms2: float, *, forma: str, formas=_eq.FORMAS_V43) -> ParcelaTracao:
+    """Parcela de tração no K em a_y [m/s²] (Gillespie eq. 6-62 a 6-67, pp. 223-225; estudo do inc. 9), rad/(m/s²).
+
+    - k_direto = (W_r·F_xr/C_r² − W_f·F_xf/C_f²)/G (eq. 6-67, termo 3, em SI): F_xr = fx_exigido_traseira(caso, a_y,
+      formas=FORMAS_V43) (sempre a forma v43, spec C2; nunca uma conta reescrita), F_xf = −Crr·W_f (0 sem Crr), W os
+      pesos de eixo sem aerodinâmica (`_pesos_eixo`) e C as rigidezes de eixo nas cargas e no γ de a_y, no α_0 do K
+      (`_rigidez_eixo`). F_xr > 0 dá subesterço num RWD; F_xf < 0 também.
+    - k_rigidez (só forma "direta+rigidez") = −W_r·(1/C_r' − 1/C_r)/G, com C_r' de `_rigidez_traseira_com_fx`
+      (PAC2002 combinado, G_yκ; p. 299 do Gillespie, qualitativa): sobresterço quando o Fx tira rigidez da traseira.
+    - Secante no a_y pedido: o Fx é o desse a_y (não a derivada em a_y → 0). Exige a_y >= 0 com raio_m (forma v43).
+    - Sem CdA e Crr (tração desligada): k_tracao = 0.0 e motivo MOTIVO_SEM_TRACAO; o K fica o da V4.4.
+    - Fx sem número (curva dianteira inválida), C_α N/A ou κ sem raiz: k_tracao None, com o motivo.
+    `formas` (só de palavra-chave) vai às rigidezes C_α (o Fx é sempre v43); o padrão é FORMAS_V43, o da V5.0.
+    Limitações (estudo §4 e §6): a parcela direta traseira não existe no balanço de corpo rígido do MMM, e a rigidez é
+    avaliada no ponto de operação linear (α_0), não no α perto do pico.
+    """
+    if forma not in FORMAS_TRACAO:
+        raise ValueError(f"forma deve ser uma de {FORMAS_TRACAO}; recebido {forma!r}.")
+    if not _eq.tracao_ativa(caso):
+        return ParcelaTracao(ay_ms2, None, None, None, None, 0.0, forma, MOTIVO_SEM_TRACAO)
+
+    def sem_numero(motivo, fx_r=None, fx_f=None, k_dir=None):
+        return ParcelaTracao(ay_ms2, fx_r, fx_f, k_dir, None, None, forma, motivo)
+
+    W_f, W_r = _pesos_eixo(caso)
+    fx_r = _eq.fx_exigido_traseira(caso, ay_ms2, formas=_eq.FORMAS_V43)
+    fx_f = -caso.crr * W_f if caso.crr is not None else 0.0
+    if isinstance(fx_r, str):
+        return sem_numero(fx_r, None, fx_f)
+    alfa_0, m_alfa = _alfa_operacao(caso, formas=formas)
+    if alfa_0 is None:
+        return sem_numero(m_alfa, fx_r, fx_f)
+    fz, gam = _eq.cargas(caso, ay_ms2), _eq.camber(caso, ay_ms2)
+    c_f, _, m_f = _rigidez_eixo(caso, "F", fz, gam, alfa_0[0], formas=formas)
+    c_r, _, m_r = _rigidez_eixo(caso, "R", fz, gam, alfa_0[1], formas=formas)
+    if c_f is None or c_r is None:
+        return sem_numero(m_f or m_r, fx_r, fx_f)
+    k_dir = (W_r * fx_r / c_r ** 2 - W_f * fx_f / c_f ** 2) / G
+    if forma == "direta":
+        return ParcelaTracao(ay_ms2, fx_r, fx_f, k_dir, None, k_dir, forma, None)
+    c_r_fx, m_rig = _rigidez_traseira_com_fx(caso, ay_ms2, alfa_0[1], fx_r, formas=formas)
+    if c_r_fx is None:
+        return sem_numero(m_rig, fx_r, fx_f, k_dir)
+    k_rig = -W_r * (1.0 / c_r_fx - 1.0 / c_r) / G
+    return ParcelaTracao(ay_ms2, fx_r, fx_f, k_dir, k_rig, k_dir + k_rig, forma, None)
+
+
+def k_com_tracao(caso, ay_ms2: float, *, forma: str, formas=_eq.FORMAS_V43):
+    """(K total [rad/(m/s²)], ParcelasK, ParcelaTracao): parcelas_k(...).k_total + k_tracao, no mesmo a_y e `formas`.
+
+    Com um dos dois None, o total é None (nunca um K com parcela faltando, spec §6). Sem CdA e Crr, o total é
+    exatamente o k_total de parcelas_k (k_tracao = 0.0; TC-KTR-002).
+    """
+    pk = parcelas_k(caso, ay_ms2, formas=formas)
+    pt = parcela_tracao(caso, ay_ms2, forma=forma, formas=formas)
+    if pk.k_total is None or pt.k_tracao is None:
+        return None, pk, pt
+    return pk.k_total + pt.k_tracao, pk, pt
