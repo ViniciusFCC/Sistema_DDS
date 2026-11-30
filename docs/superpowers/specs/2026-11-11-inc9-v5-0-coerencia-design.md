@@ -46,7 +46,7 @@ macro); MF 6.x (EDR-040); jacking (EDR-053); hardpoints reais (não existem).
 
 Sem mudança de engenharia; nenhum valor muda.
 
-1. **TC-WB43-005 fora do Excel.** A branch `claude/adoring-morse-84a3d8` (commits ab2cb30, 3028748, 2b9cd26) parte do 7631be1.
+1. **TC-WB43-005 fora do Excel.** A branch `claude/adoring-morse-84a3d8` (commits d1c7ae6 e c3887af; hashes depois da reescrita do PR #45) parte do 1b43c02.
    Traz a `main` (o `tools/rodar_testes.py` mudou no PR #37), resolve o conflito mantendo o `TIMEOUT_PLANILHAS` da `main`,
    roda `test_executor` e o `test_workbook_v4_3` nos dois motores e vira PR próprio (com o "sim" do usuário).
 2. **Minors do PR #37**, em lotes por arquivo (lista na descrição do PR #37, seção Pendências):
@@ -179,7 +179,7 @@ IDs propostos e as recomendações para EDR-023 e EDR-036.
    - 00_README, 15_CHANGELOG.
 3. Toda fórmula nova lê por nome (regra da V4.4); nomes novos em `data/nomes_V5_0.csv`.
 4. Catálogo gerado `docs/registro-de-versoes-V5_0-celulas.md` (nunca editado à mão); `docs/registro-de-versoes-V5_0.md`; EDRs.
-5. Suíte inteira nos dois motores (cerca de 3h40 cada, em segundo plano); limite do `test_workbook_v5_0` começa em 7200 s.
+5. Suíte inteira nos dois motores (cerca de 5h30 cada, medido em 2026-11, em segundo plano); limite do `test_workbook_v5_0` começa em 7200 s.
 6. PR, tag `v5.0` e troca da viva, cada um com o "sim" do usuário. A troca segue `conferir_viva` (código 0) e
    `migrar_viva`; o Drive fica só com a V5.0 e os documentos; conferido no navegador.
 
@@ -217,17 +217,17 @@ IDs propostos e as recomendações para EDR-023 e EDR-036.
 
 | Tipo | ID | Para quê |
 |---|---|---|
-| EDR | EDR-071 | Física do K: parcela de tração e escolha do estudo |
-| EDR | EDR-072 | Coerência completa: malha fechada, custo, efeito no objetivo |
-| EDR | EDR-073 | Regulamento 2027 provisório; fecha a condição do EDR-069 |
-| EDR | EDR-074 | V5.0: retirada da chave 0 e CA-07 contra a V4.4 |
+| EDR | EDR-072 | Física do K: parcela de tração e escolha do estudo |
+| EDR | EDR-073 | Coerência completa: malha fechada, custo, efeito no objetivo |
+| EDR | EDR-074 | Regulamento 2027 provisório; fecha a condição do EDR-069 |
+| EDR | EDR-076 | V5.0: retirada da chave 0 e CA-07 contra a V4.4 |
 | SUS | SUS-1012 a SUS-1015 (aprox.) | Parcela de tração, resíduo da malha fechada, efeito no objetivo, contador por Origem |
 | TC | TC-REG-001 em diante | Fontes do regulamento |
 | TC | TC-WB50-001 em diante | Estrutura, CA-07, regeneração, equivalência, cobertura e mutação da V5.0 |
 
 ## 10. Riscos e limitações
 
-- O rascunho de 2027 pode mudar a D.10 ou os pontos; o EDR-073 tem o critério de reabertura (versão final publicada).
+- O rascunho de 2027 pode mudar a D.10 ou os pontos; o EDR-074 tem o critério de reabertura (versão final publicada).
 - O caminho A é aproximação; a diferença para o Python completo fica como informação até haver dados do T11.
 - A tração na roda traseira (RWD) e o motor no chassi atrás vêm de 2026-10-19, antes do T11 ser informado: a confirmar.
 - A malha fechada sem valor real do setup dá NÃO AVALIÁVEL em todas as fichas enquanto não houver catálogo de mola e barra.
@@ -275,8 +275,11 @@ do skidpad.
 - **C10. Passo do usuário e troca da viva.** O relatório do passo traz, para cada bloco, uma linha em linguagem simples
   ("o que muda para a equipe") antes do detalhe técnico. O roteiro de entrada do T11 vai também para a 00_README. Antes da
   troca da viva, conferir a cota do Drive; cota acima de 90% bloqueia a troca até o usuário liberar espaço.
-- **IDs:** os EDR-071 a 074 e os prefixos TC-REG e TC-WB50 podem ser autorizados antes da 9b, para os catálogos nascerem com
+- **IDs:** os EDR-072, 073, 074 e 076 e os prefixos TC-REG e TC-WB50 podem ser autorizados antes da 9b, para os catálogos nascerem com
   eles; os SUS ficam para o passo do usuário, porque dependem do estudo.
 - **A1 do plano (usuário, 2026-11-11):** a chave 0 sai da planilha V5.0 e do gerador da V5.0; no Python, `FORMAS_V42` fica
   só para as referências V4.3 e V4.4 que a suíte testa (TC-WB43-003/004, `test_v4_3`, `mutation_planilha_v43`, TC-WB44-006).
   Revê a U9 do inc. 7 nesse ponto e torna sem objeto o teste de caracterização do C3. IDs da A2 do plano autorizados.
+- **Ajuste de 2026-11-30 (usuário):** depois dos PRs #41 a #45 (pneu), os EDRs do incremento 9 passam a EDR-072, 073, 074 e 076
+  (o 071 e o 075 são do pneu); o contador por Origem vai para `python/contagem_origens.py` (`python/origens.py` já existe);
+  o estudo do K parte de `docs/pneu/sensibilidade-e-arrasto.md` (pneu-1). Detalhes no plano.
