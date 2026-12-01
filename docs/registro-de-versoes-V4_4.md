@@ -95,6 +95,8 @@ forma exata atan(L·t/(R_c² + L² − t²/4)) na §4.1 da spec do inc. 7 (9, 10
 pendências 1 e 2 (suíte no LibreOffice e item "planilha vs V4.3 de referência") e a promoção do EDR-064 a VERIFIED ficam para
 a suíte única; a 12 (auditoria do LEIA-ME e aviso dos campos dos `.docx`) ficou para o fechamento (D5).
 
+O parágrafo acima foi conferido item a item contra os commits da 8a, os testes, o código e a spec (pendência T18 do PR #37). Nenhuma correção foi necessária. Dois itens não puderam ser conferidos no repositório: o CLAUDE.md é local e fica fora do Git, então o parágrafo da V4.3 em Comandos não tem commit que o sustente; e o erro de 1,83e-6 °/g aparece só neste registro e na descrição do PR #37, já que o commit 5c19554 e o comentário do teste trazem 1,8e-6 °/g.
+
 ## Testes (`tools/rodar_testes.py`)
 
 Contagens esperadas: `test_v4_4` 4 (TC-WB44-001 a 004), `test_workbook_v4_4` 5 (TC-WB44-005, TC-WB44-006 e 3 checagens de

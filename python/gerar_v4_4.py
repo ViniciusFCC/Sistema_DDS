@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 import subprocess
 import tempfile
 from pathlib import Path
@@ -64,11 +65,32 @@ TEXTO_CHANGELOG = (
     "EDR-070, EDR-066. Registro celula a celula: " + REGISTRO + ". NOT_VALIDATED fisicamente.")
 
 
+def sha_blob(arquivo: Path) -> str:
+    """SHA-1 do arquivo como o git o calcula para um blob (`git hash-object`): sha1(b"blob <tamanho>\\0" + conteúdo)."""
+    dados = Path(arquivo).read_bytes()
+    return hashlib.sha1(b"blob %d\0" % len(dados) + dados).hexdigest()
+
+
+def conferir_v43_excel(arquivo: Path | None = None) -> None:
+    """A V4.3 de `excel/` (ou `arquivo`) tem de ser o blob da tag v4.3 (`git rev-parse v4.3:excel/…V4_3.xlsx`);
+    `ValueError` se o SHA divergir. A V4.4 de excel/ é conferida contra a regeneração da tag, e a V4.3 que o teste
+    compara com ela tem de ser a mesma da tag. `git` ou a tag ausentes levantam `CalledProcessError`: não se adivinha."""
+    esperado = subprocess.run(["git", "rev-parse", f"{TAG_V43}:{CAMINHO_V43}"], cwd=RAIZ, capture_output=True, text=True,
+                              check=True).stdout.strip()
+    arquivo = Path(arquivo) if arquivo is not None else RAIZ / CAMINHO_V43
+    obtido = sha_blob(arquivo)
+    if obtido != esperado:
+        raise ValueError(f"{arquivo} (blob {obtido}) não é o da tag {TAG_V43} ({esperado}): V4.3 divergente")
+
+
 def extrair_v43(pasta: Path) -> Path:
-    """Arquivo da tag v4.3 numa pasta (binário, `git show`); nunca a V4.3 da árvore nem a viva."""
+    """Arquivo da tag v4.3 numa pasta (binário, `git show`); nunca a V4.3 da árvore nem a viva. Confere o SHA do blob
+    extraído com o da tag e o do arquivo de `excel/` (`conferir_v43_excel`): `ValueError` se divergirem."""
+    conferir_v43_excel()
     destino = Path(pasta) / "V4_3_tag.xlsx"
     destino.write_bytes(subprocess.run(["git", "show", f"{TAG_V43}:{CAMINHO_V43}"], cwd=RAIZ, capture_output=True,
                                        check=True).stdout)
+    conferir_v43_excel(destino)   # o extraído também é o blob da tag
     return destino
 
 
@@ -186,7 +208,11 @@ def gerar(v43: Path | None, saida: Path, registro: Path | None = None,
           csv_nomes: Path | None = None) -> tuple[list[dict], list[dict]]:
     """Abre a V4.3 (`v43`, ou a extraída da tag v4.3), aplica `montar_v44` e grava `saida`. Com `registro`, grava também
     o catálogo (.md). A tabela de nomes lida de `csv_nomes` (padrão data/nomes_V4_4.csv) tem de ser `NOMES_V44`
-    (ValueError, antes de abrir a planilha). A recusa de `saida` vem antes de abrir qualquer arquivo."""
+    (ValueError, antes de abrir a planilha). A recusa de `saida` vem antes de abrir qualquer arquivo.
+
+    Reprodutibilidade: o conteúdo (células, nomes, estrutura) é reproduzível e é isso que `comparar_xlsx` confere; o
+    arquivo não é reproduzível byte a byte, porque o `docProps/core.xml` grava a data e a hora da geração (campos
+    `created` e `modified` do openpyxl). Por isso o teste compara por conteúdo e nunca por hash do arquivo."""
     saida = Path(saida)
     with tempfile.TemporaryDirectory(prefix="dds_v44_") as tmp:
         if v43 is None:

@@ -219,8 +219,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         rt.rodar_lista_planilhas([(pa, 1, "f"), (pb, 1, "f"), (pc, 1, "f")], lambda s: "abc1234" if s == pc else None,
                                  pulados_j, resumo_j, md_j)
         ok_j = ([x[2] for x in resumo_j] == ["PASS", "NÃO EXECUTÁVEL", "PULADO"] and pulados_j == [(pc, "abc1234")]
-                and any("MOTOR: excel" in l for l in md_j) and pa not in rt.TIMEOUT_PLANILHAS
-                and rt.TIMEOUT_PLANILHAS == {"tests/test_workbook_v4_3.py": 7200, "tests/test_workbook_v4_4.py": 7200})
+                and any("MOTOR: excel" in l for l in md_j) and pa not in rt.TIMEOUT_PLANILHAS)
     except Exception as e:      # noqa: BLE001
         ok_j = False
         print("  (j) exceção:", type(e).__name__, e)
@@ -249,14 +248,36 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
     except Exception as e:      # noqa: BLE001
         ok_k = False
         print("  (k) exceção:", type(e).__name__, e)
-    ok_f = all((ok_f1, ok_f2, ok_f3, ok_f4, ok_f5, ok_f6, ok_g, ok_h1, ok_h2, ok_h3, ok_h4, ok_h5, ok_i, ok_j, ok_k))
+    # (l) sem a V3.0 de referência (ref30=None), nenhum argumento da planilha vira o texto "None"
+    ok_l = all("None" not in a for sc in ("tests/test_suspensao.py", "tests/test_x_v4_0.py", "tests/test_workbook_v4_4.py",
+                                          "tests/test_outro.py") for a in rt.argumentos_planilha(sc, None))
+    # (m) o limite de tempo de cada planilha vem de TIMEOUT_PLANILHAS (lido do módulo, sem número fixo no teste)
+    ok_m = bool(rt.TIMEOUT_PLANILHAS) and all(isinstance(v, int) and v > 1800 for v in rt.TIMEOUT_PLANILHAS.values())
+    _rodar_orig, usados = rt.rodar, {}
+    try:
+        rt.rodar = lambda cmd, timeout=None, **kw: (usados.__setitem__(cmd[0], timeout), _rodar_orig(cmd, timeout=timeout, **kw))[1]
+        for chave, lim in list(rt.TIMEOUT_PLANILHAS.items()):
+            script_k = script_texto("pk.py", ["MOTOR: excel", "1 PASS, 0 FAIL, de 1 testes"])
+            rt.TIMEOUT_PLANILHAS[script_k] = lim + 1
+            rt.rodar_lista_planilhas([(script_k, 1, "f")], lambda s: None, [], [], [])
+            ok_m = ok_m and usados.get(script_k) == lim + 1
+            del rt.TIMEOUT_PLANILHAS[script_k]
+            break
+        rt.rodar_lista_planilhas([(pa, 1, "f")], lambda s: None, [], [], [])
+        ok_m = ok_m and usados.get(pa) == 1800
+    except Exception as e:      # noqa: BLE001
+        ok_m = False
+        print("  (m) exceção:", type(e).__name__, e)
+    finally:
+        rt.rodar = _rodar_orig
+    ok_f = all((ok_f1, ok_f2, ok_f3, ok_f4, ok_f5, ok_f6, ok_g, ok_h1, ok_h2, ok_h3, ok_h4, ok_h5, ok_i, ok_j, ok_k, ok_l, ok_m))
 
     check("TC-RUN-001 executor: tempo-limite encerra a árvore, saída UTF-8, orçamento, regra da mutação e --pular-recentes",
           ok_a and ok_b and ok_c and ok_d and ok_e and ok_f,
           f"(a) estourou={a.estourou}, código={a.returncode}, {a.tempo_s:.1f} s, neto {neto} vivo={vivo}; "
           f"(b) {b.stdout.strip()!r}, código={b.returncode}; (c) {ok_c}; "
           f"(d) estourou={r.estourou}, {dur:.1f} s, detectado={mp.detectado(r)}, orçamento={orc.total_s:g}; (e) levantou={levantou}, neto {neto_e} vivo={vivo_e}; "
-          f"(f) {[ok_f1, ok_f2, ok_f3, ok_f4, ok_f5, ok_f6, ok_g, ok_h1, ok_h2, ok_h3, ok_h4, ok_h5, ok_i, ok_j, ok_k]}")
+          f"(f) {[ok_f1, ok_f2, ok_f3, ok_f4, ok_f5, ok_f6, ok_g, ok_h1, ok_h2, ok_h3, ok_h4, ok_h5, ok_i, ok_j, ok_k, ok_l, ok_m]}")
 
 print("\n--- Resumo ---")
 n_pass = sum(1 for _, s, _ in results if s == "PASS")

@@ -13,8 +13,8 @@ Os rótulos são o texto exato da coluna A da V4.3.
 from __future__ import annotations
 
 
-from nomes_v4_0 import (COLUNAS_CASO, COLUNA_ID, NOME_VALIDO, Nome, _RE_SUS, _chave, _eh_formula, _papel_entrada,
-                        _partes, _texto, parece_referencia, slug)
+from nomes_v4_0 import (COLUNAS_CASO, COLUNA_ID, NOME_VALIDO, RE_SUS, Nome, chave, eh_formula, papel_entrada, partes,
+                        parece_referencia, slug, texto)
 from raizes import nomes_definidos
 import reescrita_nomes
 
@@ -83,16 +83,16 @@ def tabela_v44(wb43) -> list[Nome]:
     base = []
     for aba, cel in soltas:
         ws = wb43[aba]
-        col, r = _partes(cel)
-        rotulo = _texto(ws[f"A{r}"].value)
-        papel = "res" if _eh_formula(ws[cel].value) else _papel_entrada(aba, cel)
+        col, r = partes(cel)
+        rotulo = texto(ws[f"A{r}"].value)
+        papel = "res" if eh_formula(ws[cel].value) else papel_entrada(aba, cel)
         s = slug(rotulo)
         if s and aba == "10_TIRE" and col in COLUNAS_CASO and any(ws[f"{x}{r}"].value is not None for x in "CDEF"):
             s = f"{s}_{col.lower()}"
-        textos = [_texto(ws[f"A{r}"].value), _texto(ws[f"{COLUNA_ID.get(aba, 'A')}{r}"].value)]
-        ids = ";".join(dict.fromkeys(m for t in textos for m in _RE_SUS.findall(t)))
+        textos = [texto(ws[f"A{r}"].value), texto(ws[f"{COLUNA_ID.get(aba, 'A')}{r}"].value)]
+        ids = ";".join(dict.fromkeys(m for t in textos for m in RE_SUS.findall(t)))
         base.append([f"{papel}_{aba[:2]}_{s}" if s else f"{papel}_{aba[:2]}_{cel.lower()}", aba, cel, papel, ids, rotulo])
-    base.sort(key=lambda b: (b[1], _ORDEM_PAPEL[b[3]], *_chave(b[1], b[2])[1:]))
+    base.sort(key=lambda b: (b[1], _ORDEM_PAPEL[b[3]], *chave(b[1], b[2])[1:]))
     contagem: dict[str, int] = {}
     for b in base:
         contagem[b[0]] = contagem.get(b[0], 0) + 1

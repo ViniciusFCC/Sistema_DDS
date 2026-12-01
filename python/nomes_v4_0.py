@@ -49,7 +49,8 @@ GREGO = {"α": "alfa", "β": "beta", "γ": "gama", "δ": "delta", "ε": "epsilon
 NOME_VALIDO = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,254}")
 _RE_A1 = re.compile(r"([A-Za-z]{1,3})(\d{1,7})")
 _RE_R1C1 = re.compile(r"[Rr]\d*(?:[Cc]\d*)?|[Cc]\d*")
-_RE_SUS = re.compile(r"\bSUS-\d{3}(?:-[FR])?\b")
+RE_SUS = re.compile(r"\bSUS-\d{3}(?:-[FR])?\b")
+_RE_SUS = RE_SUS
 _RE_CEL = re.compile(r"([A-Z]+)(\d+)")
 
 
@@ -82,23 +83,23 @@ def slug(rotulo: str) -> str:
     return s[:TAM_SLUG].rstrip("_")
 
 
-def _partes(celula: str) -> tuple[str, int]:
+def partes(celula: str) -> tuple[str, int]:
     m = _RE_CEL.fullmatch(celula)
     if not m:
         raise ValueError(f"célula inválida: {celula!r}")
     return m.group(1), int(m.group(2))
 
 
-def _chave(aba: str, celula: str) -> tuple[str, int, int]:
+def chave(aba: str, celula: str) -> tuple[str, int, int]:
     col, lin = _partes(celula)
     return aba, lin, column_index_from_string(col)
 
 
-def _eh_formula(v) -> bool:
+def eh_formula(v) -> bool:
     return isinstance(v, ArrayFormula) or (isinstance(v, str) and v.startswith("="))
 
 
-def _papel_entrada(aba: str, celula: str) -> str:
+def papel_entrada(aba: str, celula: str) -> str:
     col, _ = _partes(celula)
     if aba in ABAS_ORIGEM:
         return {"E": "org", "F": "fte"}.get(col, "ent")
@@ -107,11 +108,15 @@ def _papel_entrada(aba: str, celula: str) -> str:
     return "ent"
 
 
-def _texto(v) -> str:
+def texto(v) -> str:
     """Texto de uma célula como rótulo: None e fórmula viram vazio; número vira o texto dele."""
     if v is None or _eh_formula(v):
         return ""
     return str(v)
+
+
+# Os nomes sem `_` são a interface pública (usada por nomes_v4_4); os antigos ficam como alias.
+_partes, _chave, _eh_formula, _papel_entrada, _texto = partes, chave, eh_formula, papel_entrada, texto
 
 
 def tabela_nomes(caminho_v30: Path) -> list[Nome]:
