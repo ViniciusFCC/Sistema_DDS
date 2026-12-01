@@ -262,6 +262,29 @@ def caso_da_planilha_v43(xlsx_recalculado: Path, tir: Path, passo1: bool = True)
     return caso, Formas("v43" if x["h2v"] == 1 else "v42", "v43" if x["h9v"] == 1 else "v42")
 
 
+def valores_v50(wb) -> dict:
+    """`valores_v41` mais "fator" (24_CURVA B34) e "motivo_r" (B21), pelos nomes definidos; as chaves h2v e h9v saíram da
+    planilha na V5.0 (EDR-076), então valem sempre 1 (a forma da V4.3)."""
+    import aba_curva
+    x = valores_v41(wb)
+    x.update({k: _valor_por_nome(wb, aba_curva.NOME24[k]) for k in ("fator", "motivo_r")})
+    x["h2v"], x["h9v"] = 1, 1
+    return x
+
+
+def caso_da_planilha_v50(xlsx_recalculado: Path, tir: Path, passo1: bool = True) -> tuple[CasoEquilibrio, Formas]:
+    """(caso, formas) que a 16_EQUILIBRIO da V5.0 calcula: como `caso_da_planilha_v43`, com as formas fixas em v43 (as
+    chaves h2v e h9v saíram; `valores_v50`)."""
+    import aba_equilibrio as ae
+    wb = openpyxl.load_workbook(xlsx_recalculado, data_only=True)
+    try:
+        x = valores_v50(wb)
+    finally:
+        wb.close()
+    caso = _caso_de_valores(x, tir, passo1, ae.VERIFICACOES_V43, "caso da planilha V5.0")
+    return caso, Formas("v43", "v43")
+
+
 def fator_neutro_da_planilha(xlsx_recalculado: Path) -> float:
     """Fator da faixa do NEUTRO (24_CURVA B34) de uma cópia recalculada da V4.3, para `analise_par(fator_neutro=...)`.
     ValueError se a célula não for número >= 1 (a planilha dá a mensagem `equilibrio.MSG_FATOR` e `ok` = 0)."""

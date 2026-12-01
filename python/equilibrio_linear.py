@@ -649,7 +649,8 @@ def _rigidez_traseira_com_fx(caso, ay_ms2: float, alfa_0: float, fx_eixo: float,
     return c, None
 
 
-def parcela_tracao(caso, ay_ms2: float, *, forma: str, formas=_eq.FORMAS_V43) -> ParcelaTracao:
+def parcela_tracao(caso, ay_ms2: float, *, forma: str, formas=_eq.FORMAS_V43,
+                   n_alfa: int | None = None) -> ParcelaTracao:
     """Parcela de tração no K em a_y [m/s²] (Gillespie eq. 6-62 a 6-67, pp. 223-225; estudo do inc. 9), rad/(m/s²).
 
     - k_direto = (W_r·F_xr/C_r² − W_f·F_xf/C_f²)/G (eq. 6-67, termo 3, em SI): F_xr = fx_exigido_traseira(caso, a_y,
@@ -662,6 +663,8 @@ def parcela_tracao(caso, ay_ms2: float, *, forma: str, formas=_eq.FORMAS_V43) ->
     - Sem CdA e Crr (tração desligada): k_tracao = 0.0 e motivo MOTIVO_SEM_TRACAO; o K fica o da V4.4.
     - Fx sem número (curva dianteira inválida), C_α N/A ou κ sem raiz: k_tracao None, com o motivo.
     `formas` (só de palavra-chave) vai às rigidezes C_α (o Fx é sempre v43); o padrão é FORMAS_V43, o da V5.0.
+    `n_alfa` (só de palavra-chave): como em `fx_exigido_traseira`; a planilha usa a réplica de grade (N_ALFA), o padrão None é
+    a réplica contínua.
     Limitações (estudo §4 e §6): a parcela direta traseira não existe no balanço de corpo rígido do MMM, e a rigidez é
     avaliada no ponto de operação linear (α_0), não no α perto do pico.
     """
@@ -674,7 +677,7 @@ def parcela_tracao(caso, ay_ms2: float, *, forma: str, formas=_eq.FORMAS_V43) ->
         return ParcelaTracao(ay_ms2, fx_r, fx_f, k_dir, None, None, forma, motivo)
 
     W_f, W_r = _pesos_eixo(caso)
-    fx_r = _eq.fx_exigido_traseira(caso, ay_ms2, formas=_eq.FORMAS_V43)
+    fx_r = _eq.fx_exigido_traseira(caso, ay_ms2, formas=_eq.FORMAS_V43, n_alfa=n_alfa)
     fx_f = -caso.crr * W_f if caso.crr is not None else 0.0
     if isinstance(fx_r, str):
         return sem_numero(fx_r, None, fx_f)
@@ -701,14 +704,14 @@ def parcela_tracao(caso, ay_ms2: float, *, forma: str, formas=_eq.FORMAS_V43) ->
     return ParcelaTracao(ay_ms2, fx_r, fx_f, k_dir, k_rig, k_dir + k_rig, forma, None)
 
 
-def k_com_tracao(caso, ay_ms2: float, *, forma: str, formas=_eq.FORMAS_V43):
+def k_com_tracao(caso, ay_ms2: float, *, forma: str, formas=_eq.FORMAS_V43, n_alfa: int | None = None):
     """(K total [rad/(m/s²)], ParcelasK, ParcelaTracao): parcelas_k(...).k_total + k_tracao, no mesmo a_y e `formas`.
 
     Com um dos dois None, o total é None (nunca um K com parcela faltando, spec §6). Sem CdA e Crr, o total é
     exatamente o k_total de parcelas_k (k_tracao = 0.0; TC-KTR-002).
     """
     pk = parcelas_k(caso, ay_ms2, formas=formas)
-    pt = parcela_tracao(caso, ay_ms2, forma=forma, formas=formas)
+    pt = parcela_tracao(caso, ay_ms2, forma=forma, formas=formas, n_alfa=n_alfa)
     if pk.k_total is None or pt.k_tracao is None:
         return None, pk, pt
     return pk.k_total + pt.k_tracao, pk, pt

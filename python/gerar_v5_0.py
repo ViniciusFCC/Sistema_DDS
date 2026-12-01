@@ -33,6 +33,7 @@ from openpyxl.workbook.defined_name import DefinedName
 
 import aba_curva
 import aba_metas
+import aba_tracao_v50
 import chave0_v50 as c0
 import nomes_v5_0
 from nomes_v4_0 import escrever_tabela, ler_tabela
@@ -224,10 +225,12 @@ BLOCOS: tuple[Bloco, ...] = (
     Bloco("B-CHAVE0", "estrutura", bloco_chave0),
     Bloco("B-TEXTOS", "estrutura", bloco_textos),
     Bloco("B-REGULAMENTO", "fisica", aba_curva.bloco_regulamento_v50),
+    Bloco("B-K-TRACAO", "fisica", aba_tracao_v50.bloco_k_tracao_v50),
     Bloco("B-COERENCIA", "fisica", aba_metas.bloco_coerencia_v50),
     Bloco("B-ORIGENS", "fisica", aba_curva.bloco_origens_v50),      # por último: lê os nomes org_* que os outros criam
 )
 nomes_v5_0.acrescentar(aba_curva.nomes_regulamento_v50())
+nomes_v5_0.acrescentar(aba_tracao_v50.nomes_k_tracao_v50())
 nomes_v5_0.acrescentar(aba_metas.nomes_coerencia_v50())
 nomes_v5_0.acrescentar(aba_curva.nomes_origens_v50())
 

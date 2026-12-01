@@ -16,6 +16,19 @@ ent_24_pontos_max_eficiencia,24_CURVA,B54,ent,,pontos_max_eficiencia
 ent_24_pontos_max_enduro,24_CURVA,B55,ent,,pontos_max_enduro
 ent_24_pontos_max_total,24_CURVA,B56,ent,,pontos_max_total
 res_24_tempo_no_skidpad_d_10_2_3_e_d_10_4_1,24_CURVA,B57,res,,Tempo no skidpad (D.10.2.3 e D.10.4.1)
+res_25_tracao_ativa_h9_e_caso_valido,25_TRACAO,B4,res,,act
+res_25_linha_k_de_avaliacao,25_TRACAO,B5,res,,kk
+res_25_a_y_de_avaliacao,25_TRACAO,B6,res,,ay
+res_25_fx_exigido_na_traseira,25_TRACAO,B7,res,,fxr
+res_25_dk_direto,25_TRACAO,B37,res,SUS-1012,kdir
+res_25_dk_rigidez,25_TRACAO,B455,res,SUS-1012,krig
+res_25_dk_tracao,25_TRACAO,B456,res,SUS-1012,ktr
+res_25_motivo_do_n_a_da_tracao,25_TRACAO,B458,res,,mot
+res_16_dk_direto_na_planilha,16_EQUILIBRIO,B194,res,SUS-1012,"ΔK direto (Gillespie eq. 6-67, termo 3)"
+res_16_dk_rigidez_na_planilha,16_EQUILIBRIO,B195,res,SUS-1012,ΔK rigidez (perda de C_α da traseira com o Fx; PAC2002 combinado)
+res_16_dk_tracao_na_planilha,16_EQUILIBRIO,B196,res,SUS-1012,ΔK tração (direto + rigidez)
+res_16_a_y_de_avaliacao_da_tracao,16_EQUILIBRIO,B197,res,SUS-1012,a_y de avaliação da parcela de tração
+res_16_motivo_do_n_a_da_tracao,16_EQUILIBRIO,B198,res,SUS-1012,Motivo do N/A da parcela de tração
 ent_03_target_001_v5,03_TARGETS,V5,ent,SUS-205,TARGET-001
 org_03_target_001_w5,03_TARGETS,W5,org,SUS-205,TARGET-001
 fte_03_target_001_x5,03_TARGETS,X5,fte,SUS-205,TARGET-001
