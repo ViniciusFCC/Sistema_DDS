@@ -93,6 +93,10 @@ MOTIVO_SEM_SETUP = "sem valor real do setup"
 MOTIVO_RESIDUO = "resíduo da malha fechada"
 MOTIVO_CUSTO = "custo sem justificativa"
 MOTIVO_COERENTE_V50 = "regras avaliadas: vocabulário, sobredeterminação, malha fechada e custo"
+# Revisão do PR #47: setup preenchido sem resultado do modelo não é "resíduo fora da tolerância"; e custo preenchido sem
+# número (o N/A da 20_EQ_TROCA) não muda o estado (TC-COE-002), mas o motivo não pode dizer que o custo foi avaliado.
+MOTIVO_SEM_RESULTADO = "sem resultado do modelo com o setup"
+MOTIVO_COERENTE_SEM_CUSTO = "regras avaliadas: vocabulário, sobredeterminação e malha fechada; custo sem número"
 # Tolerância do resíduo por target, na unidade da grandeza: resolução numérica medida em 2026-11-30 por refinamento
 # (tools/tolerancia_residuo.py; docs/inc9/tolerancia-residuo.md; spec C6, método do EDR-056). TARGET-003 (λ_f): fórmula
 # fechada, variação 0, fica o piso de 1e-9. TARGET-006 (K, °/g): variação de até 3,5e-11 °/g com os passos ÷2 e ÷4, fica o
@@ -257,6 +261,15 @@ def _tol_da_ficha(f: Ficha, tol) -> float:
     return float(tol)
 
 
+def _resultado_utilizavel(f: Ficha) -> bool:
+    """O modelo deu resultado com o setup? Número finito, ou texto quando o target é texto (o veredito). Vazio, N/A,
+    texto de erro ou NaN com target numérico: não (MOTIVO_SEM_RESULTADO, revisão do PR #47)."""
+    if _numero(f.resultado_com_setup) is not None:
+        return True
+    return (isinstance(f.valor, str) and _numero(f.valor) is None and isinstance(f.resultado_com_setup, str)
+            and not valor_tbd(f.resultado_com_setup) and not f.resultado_com_setup.strip().startswith("N/A"))
+
+
 def _malha_fechada_ok(f: Ficha, tol) -> bool:
     """O resultado com o setup bate com o target? Número: |resíduo| <= tol da ficha. Target de texto (o veredito, por
     exemplo): o resultado é o mesmo texto, exato (espaços nas pontas ignorados). Sem resultado utilizável: não bate."""
@@ -277,7 +290,9 @@ def estado_coerencia(f: Ficha, fichas: list[Ficha], *, tol=None, regras: str = "
     - sem valor real do setup -> NÃO AVALIÁVEL (MOTIVO_SEM_SETUP);
     - resultado com o setup fora da tolerância (`tol`; padrão TOL_RESIDUO) -> CONFLITO (MOTIVO_RESIDUO);
     - custo > 0 sem EDR no formato -> CONFLITO (MOTIVO_CUSTO); custo > 0 com EDR -> COMPROMISSO DECLARADO.
-    Custo vazio, ≤ 0 ou não numérico não muda o estado. Depois disso valem o compromisso e o COERENTE da V4.2, com o
+    Setup preenchido sem resultado utilizável do modelo -> NÃO AVALIÁVEL (MOTIVO_SEM_RESULTADO), antes do resíduo. Custo
+    vazio, ≤ 0 ou não numérico não muda o estado; o não numérico (e preenchido) troca o motivo do COERENTE por
+    MOTIVO_COERENTE_SEM_CUSTO. Depois disso valem o compromisso e o COERENTE da V4.2, com o
     motivo MOTIVO_COERENTE_V50.
     """
     if regras not in ("v42", "v50"):
@@ -292,11 +307,15 @@ def estado_coerencia(f: Ficha, fichas: list[Ficha], *, tol=None, regras: str = "
     if regras == "v50":
         if valor_tbd(f.valor_setup):
             return "NÃO AVALIÁVEL", MOTIVO_SEM_SETUP
+        if not _resultado_utilizavel(f):
+            return "NÃO AVALIÁVEL", MOTIVO_SEM_RESULTADO
         if not _malha_fechada_ok(f, TOL_RESIDUO if tol is None else tol):
             return "CONFLITO", MOTIVO_RESIDUO
         custo = _numero(f.custo_ms2)
         if custo is not None and custo > 0.0:
             return ("COMPROMISSO DECLARADO", "") if edr_no_formato(f.edr) else ("CONFLITO", MOTIVO_CUSTO)
+        if custo is None and not valor_tbd(f.custo_ms2) and not compromisso_preenchido(f.compromisso):
+            return "COERENTE", MOTIVO_COERENTE_SEM_CUSTO
     if compromisso_preenchido(f.compromisso):
         return ("COMPROMISSO DECLARADO", "") if edr_no_formato(f.edr) else ("CONFLITO", MOTIVO_SEM_EDR)
     return "COERENTE", MOTIVO_COERENTE if regras == "v42" else MOTIVO_COERENTE_V50

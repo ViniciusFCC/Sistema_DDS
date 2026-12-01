@@ -42,6 +42,7 @@ fora = est(F(valor_setup="barra B2", resultado_com_setup=0.57))
 borda = est(F(valor_setup="barra B2", resultado_com_setup=0.5549))
 setup_tbd = est(F(valor_setup="TBD", resultado_com_setup=0.55))
 sem_resultado = est(F(valor_setup="barra B2", resultado_com_setup=None))
+res_na = est(F(valor_setup="barra B2", resultado_com_setup="N/A: sem mola no catálogo"))
 texto_ok = est(F("TARGET-007", valor="PUSH", valor_setup="barra B2", resultado_com_setup="PUSH"))
 texto_ruim = est(F("TARGET-007", valor="PUSH", valor_setup="barra B2", resultado_com_setup="LOOSE"))
 res = metas.residuo(F(valor_setup="barra B2", resultado_com_setup=0.57))
@@ -54,13 +55,15 @@ med_ok = (t003 is not None and t003 > 0.0
           == ("CONFLITO", metas.MOTIVO_RESIDUO))
 ok_001 = (sem_setup == ("NÃO AVALIÁVEL", metas.MOTIVO_SEM_SETUP) and setup_tbd == sem_setup
           and dentro == ("COERENTE", metas.MOTIVO_COERENTE_V50) and borda[0] == "COERENTE"
-          and fora == ("CONFLITO", metas.MOTIVO_RESIDUO) and sem_resultado == ("CONFLITO", metas.MOTIVO_RESIDUO)
+          and fora == ("CONFLITO", metas.MOTIVO_RESIDUO)
+          and sem_resultado == ("NÃO AVALIÁVEL", metas.MOTIVO_SEM_RESULTADO) and res_na == sem_resultado
           and texto_ok[0] == "COERENTE" and texto_ruim == ("CONFLITO", metas.MOTIVO_RESIDUO)
           and res is not None and math.isclose(res, 0.02, abs_tol=1e-12) and metas.residuo(F()) is None and med_ok)
 check("TC-COE-001: sem setup = NÃO AVALIÁVEL (sem valor real do setup); resíduo dentro de tol = COERENTE; fora = "
-      "CONFLITO (resíduo da malha fechada); veredito por texto exato; e a tolerância medida (TOL_RESIDUO) decide",
+      "CONFLITO (resíduo da malha fechada); setup sem resultado do modelo (vazio ou N/A) = NÃO AVALIÁVEL; veredito por "
+      "texto exato; e a tolerância medida (TOL_RESIDUO) decide",
       ok_001, f"sem={sem_setup} dentro={dentro} fora={fora} borda={borda} tbd={setup_tbd} sem_res={sem_resultado} "
-              f"txt={texto_ok}/{texto_ruim} res={res} TOL_RESIDUO[003]={t003} med_ok={med_ok}")
+              f"res_na={res_na} txt={texto_ok}/{texto_ruim} res={res} TOL_RESIDUO[003]={t003} med_ok={med_ok}")
 
 # ---------------- TC-COE-002 : custo ----------------
 base_ok = dict(valor_setup="barra B2", resultado_com_setup=0.55)
@@ -72,9 +75,10 @@ c_neg = est(F(**base_ok, custo_ms2=-0.2))
 c_txt = est(F(**base_ok, custo_ms2="0,3"))
 ok_002 = (c_sem == ("CONFLITO", metas.MOTIVO_CUSTO) and c_com == ("COMPROMISSO DECLARADO", "")
           and c_fmt == ("CONFLITO", metas.MOTIVO_CUSTO)
-          and c_zero == c_neg == c_txt == ("COERENTE", metas.MOTIVO_COERENTE_V50))
+          and c_zero == c_neg == ("COERENTE", metas.MOTIVO_COERENTE_V50)
+          and c_txt == ("COERENTE", metas.MOTIVO_COERENTE_SEM_CUSTO))
 check("TC-COE-002: custo > 0 sem EDR = CONFLITO (custo sem justificativa); com EDR-ddd = COMPROMISSO DECLARADO; "
-      "custo ≤ 0 ou texto não muda o estado", ok_002,
+      "custo ≤ 0 ou texto não muda o estado (texto: motivo diz custo sem número)", ok_002,
       f"sem={c_sem} com={c_com} fmt={c_fmt} zero={c_zero} neg={c_neg} txt={c_txt}")
 
 # ---------------- TC-COE-003 : motivos, precedência, contagem e ficha-exemplo ----------------
