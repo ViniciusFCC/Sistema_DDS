@@ -152,8 +152,15 @@ Com isso, não é preciso perguntar de novo antes de cada download. Depois de ba
 - **Commits:** separados por propósito (cópia, higiene, engenharia, documentação), **sem** linha de
   atribuição ao assistente: nada de `Co-Authored-By: Claude` nem "Generated with Claude Code" em commit ou PR (regra
   global do usuário desde 2026-11-13).
-- **Testes durante o incremento:** só rodam os testes afetados. A suíte inteira roda uma vez, no Task 24, no Excel e no
-  LibreOffice.
+- **Testes durante o incremento (decisão do usuário, 2026-12-01):** o incremento 9 **não roda a suíte inteira**; ela fica
+  para o incremento 10, quando vêm as mudanças de usabilidade, porque leva ~5h30 por motor. No inc. 9 vale o mínimo
+  necessário, reaproveitando o que já passou:
+  - cada teste novo, ou com entrada mudada, roda uma vez no código final do task; o que não mudou não se rerode;
+  - o `tests/test_workbook_v5_0.py` roda só no Excel, com `DDS_SEM_CACHE=1`, uma vez, sobre a V5.0 final de `excel/`
+    (a pré-checagem do cache adulterado continua obrigatória); a mutação da V5.0 roda uma vez, no Excel;
+  - `docs/inc9/testes-passados.json` (formato do `--pular-recentes`: `{"tests/x.py": "<commit>"}`) guarda o commit em que
+    cada teste passou, para a verificação final não rodar tudo de novo;
+  - o LibreOffice e o `DDS_SEM_CACHE` da suíte ficam para o inc. 10.
 - **Ações com "sim" do usuário:** push, PR, merge, tag, download e escrita no Drive. Depois de gravar no Drive, conferir
   no navegador.
 - **Subagentes:** só Sonnet, inclusive nas revisões.
@@ -648,7 +655,15 @@ registrada no estudo, e nenhuma das duas é escolhida em silêncio.
   LEIA-ME do Drive vai em `build/drive-v5.0/`, com uma seção "o que mudou para você" de meia página (C10).
 - [ ] **Step 3:** commits separados (executor, documentos).
 
-### Task 24: suíte única do incremento
+### Task 24: verificação mínima do incremento (decisão do usuário, 2026-12-01: sem suíte inteira)
+
+- [ ] **Step 1:** só no Excel, no commit final:
+  `DDS_RECALC=excel uv run python -X utf8 tools/rodar_testes.py --pular-recentes docs/inc9/testes-passados.json --saida
+  docs/migracao/verificacao-inc9-excel.md --titulo "..."`. Roda só o que não consta como aprovado no JSON.
+- [ ] **Step 2:** os EDR-072, 073, 074 e 076 ficam **IMPLEMENTED**; só passam a VERIFIED na suíte do inc. 10. O LibreOffice
+  e o `DDS_SEM_CACHE` da suíte inteira também ficam para o inc. 10.
+
+*(Texto antigo do Task 24, substituído pela decisão acima e mantido como referência para o inc. 10:)*
 
 - [ ] **Step 1 (otimização 2, 2026-11-11): os dois motores ao mesmo tempo, em worktrees separadas.** Numa árvore sem
   mudanças, anotar o commit C. Criar uma segunda worktree no mesmo commit, com
