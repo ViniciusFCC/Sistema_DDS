@@ -205,6 +205,12 @@ ok_tr = (tuple(l.nome for l in linhas_tr) == esperados and all(l.inverte in VALI
          and all(l.limite.motivo for l in linhas_tr if l.limite.veredito == eq.NA)
          and [l.nome for l in linhas_tr if l.motivo] == ["7", "todas"]   # com tração só a 7 (sem CG lateral) está desligada
          and por_nome_tr["todas"].motivo == "hipótese desligada no caso (cg_lateral_m)")
+# Sem a linha da V4.2 (A1 do plano do inc. 9): nenhuma linha "planilha" e os Δ das outras linhas iguais aos de cima.
+linhas_s42 = escada.degrau_2(casos["base"], incluir_v42=False)
+ok_s42 = (tuple(l.nome for l in linhas_s42) == esperados[1:]
+          and all((l.d_ay_t, l.d_cn_estabilizante_q, l.d_k, l.inverte, l.referencia)
+                  == (por_nome[l.nome].d_ay_t, por_nome[l.nome].d_cn_estabilizante_q, por_nome[l.nome].d_k,
+                      por_nome[l.nome].inverte, por_nome[l.nome].referencia) for l in linhas_s42))
 check("TC-ESC-002: degrau 2 (12 linhas na ordem, com as de controle `planilha (acoplado, sem rotação)` e `planilha "
       "(acoplado)`; planilha com Δ = 0; cadeia de referências sem rotação -> planilha, com rotação -> sem rotação, acopladas "
       "-> com rotação, e a soma dos dois Δ de controle = T(com rotação) − T(planilha) a 1e-12; sem rotação = planilha a "
@@ -213,9 +219,9 @@ check("TC-ESC-002: degrau 2 (12 linhas na ordem, com as de controle `planilha (a
       "tolerância; `inverte` ∈ "
       "{não, sim, NEUTRO ↔ PUSH, NEUTRO ↔ LOOSE, N/A} e a regra isolada; pior sentido só na 7 (e na todas, que a inclui), "
       "conferido à mão com CG lateral ≠ 0; hipótese desligada no caso com motivo; com tração, N/A relatado com motivo e "
-      "inverte = N/A)",
+      "inverte = N/A); com incluir_v42=False, sem a linha `planilha` e os Δ das outras iguais)",
       nomes == esperados and ok_pl and ok_campos and ok_inv and ok_h and ok_ps and ok_regra and ok_7 and ok_tr
-      and ok_ctrl and ok_motivo and ok_soma and ok_metodo and ok_folga,
+      and ok_ctrl and ok_motivo and ok_soma and ok_metodo and ok_folga and ok_s42,
       f"controle: ΔT sem rotação (método) = {sem.d_ay_t:.3e} m/s², ΔT com rotação (a_y = A) = {ctrl.d_ay_t:.3e} m/s², "
       f"soma = {soma_ctrl:.6e}, T(acoplado) − T(planilha) = {ctrl.limite.ay_t_ms2 - pl.limite.ay_t_ms2:.6e}, "
       f"ΔK sem rotação = {sem.d_k}; folga em T (com rotação): {ctrl.limite.folga_outro_N} N, "
