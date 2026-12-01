@@ -203,7 +203,8 @@ def degrau_2(caso: eq.CasoEquilibrio, ay_max_g: float = 2.0, incluir_v43: bool =
       efeito da simplificação a_y = A da planilha (a rotação não tem número de hipótese).
     - As linhas que usam o Newton (todas menos a 7) medem Δ e `inverte` contra a "planilha (acoplado)", para que o
       número de cada linha seja o efeito da hipótese; a 7 usa o caminho desacoplado e mede contra a planilha.
-    Linhas que terminam em N/A (por exemplo o travado a R pequeno) aparecem como N/A, sem exceção. ay_max_g é a faixa de busca da saturação (rotulada; padrão 2,0 g).
+    Linhas que terminam em N/A (por exemplo o travado a R pequeno) aparecem como N/A, sem exceção. ay_max_g é a faixa
+    de busca da saturação (rotulada; padrão 2,0 g).
 
     incluir_v43 (padrão False, que mantém as 12 linhas de hoje; D10 do plano do incremento 7): com True entra a linha
     "planilha V4.3" logo depois da "planilha" (a V4.2), com as fórmulas da planilha V4.3 (mmm.Hipoteses.planilha_v43:

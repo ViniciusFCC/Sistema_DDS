@@ -14,7 +14,7 @@ Gerado por `tools/relatorio_escada.py`. Não edite à mão: rode o script de nov
 | `crr` | 0,015 | - | sintético (Task 15, sem fonte) | liga a h9 (rolamento no Fx exigido) | ordem de grandeza de pneu de competição em asfalto; só precisa ser > 0 |
 | `mass_total` | 500,000 | kg | sintético (Task 15, sem fonte) | faz um eixo saturar antes de 2 g | com a massa da planilha (316,5 kg) nenhum eixo satura até 3 g, nem com o CG mais alto (até 0,9 m), nem com o CG deslocado para frente (a = 0,75 e 0,90 m), nem sem a downforce fixa de 400 N; a massa, com o resto do caso intacto, foi a primeira testada que satura as três linhas de referência. Com 360, 400 e 450 kg a linha `todas` ainda dá N/A; com 500 kg as três linhas de referência (`planilha`, `planilha V4.3`, `todas`) saturam |
 
-**Pior origem do caso: ? A confirmar. Geometria sintética** (não há hardpoints do CAD). O pneu é o `.tir` provisório do TTC (R25B); mola, MR, barra e RC são valores demonstrativos (T09/E03). **Nenhum número deste relatório é resultado do carro** nem validação física (Validation = NOT_VALIDATED, EDR-022). O raio R do skidpad é entrada "a confirmar" (diâmetros e bitola provisórios), e cada rodada traz o R usado e a origem dele. "? A confirmar" na pior origem quer dizer que pelo menos uma entrada do caso (ou o pneu) não tem origem registrada na planilha: a célula de origem está vazia ou fora da lista.
+**Pior origem do caso: ? A confirmar. Geometria sintética** (não há hardpoints do CAD). O pneu é o `.tir` do TTC Round 6 a 12 psi (o do caso do pneu-1, EDR-075); mola, MR, barra e RC são valores demonstrativos (T09/E03). **Nenhum número deste relatório é resultado do carro** nem validação física (Validation = NOT_VALIDATED, EDR-022). O raio R do skidpad é entrada "a confirmar" (diâmetros e bitola provisórios), e cada rodada traz o R usado e a origem dele. "? A confirmar" na pior origem quer dizer que pelo menos uma entrada do caso (ou o pneu) não tem origem registrada na planilha: a célula de origem está vazia ou fora da lista.
 
 Faixa de busca da saturação: 0 a 2,00 g (parâmetro `--ay-max-g`, rótulo de varredura e não dado do carro; o padrão é 2,0 g). Eixo que não satura nela sai como "não satura" ou N/A.
 
@@ -22,8 +22,8 @@ Faixa de busca da saturação: 0 a 2,00 g (parâmetro `--ay-max-g`, rótulo de v
 
 ## 1. Origem
 
-- Data: 2026-12-01T00:08:07
-- Commit: `67ffc71496e04beb74e8a3bfb4dc29d17922e415` (ramo `claude/hopeful-mclean-f75bcf`; com mudanças não commitadas em arquivos versionados)
+- Data: 2026-12-01T00:34:42
+- Commit: `97d7a59c83bd1b8aedbee643157a5fd168d1d41e` (ramo `claude/hopeful-mclean-f75bcf`; com mudanças não commitadas em arquivos versionados)
 - Caso: o da V4.4 capturado em `data/casos/caso_pneu1_demonstrativo.json` (SHA-256 `9cabfc9dafa46dba9e1e37dc2ceb183f3408468749ca5058a8987fd6f7a269d0`; a captura guarda o SHA da planilha), montado por `caso_pneu1.caso_de_dados`; nenhuma planilha foi aberta nem recalculada.
 - Pneu: `Round_6_Hoosier_R25B_20p5x7_13_on_7in_12psi_PAC02_UM4.tir` (TTC Round 6, 12 psi; SHA-256 `b19835886ecbe21aa4ecfac0352896b2648ab670569d7c3a6023780dda769a99`), o do caso do pneu-1 (EDR-075), em ISO_TYDEX
 - Sem a linha `planilha` (V4.2; A1 do plano do inc. 9): ela continua calculada como referência das linhas desacopladas e da `planilha (acoplado, sem rotação)`, cujo `Δ contra` ainda diz `planilha`; os Δ são os mesmos do relatório com a linha.
@@ -31,16 +31,14 @@ Faixa de busca da saturação: 0 a 2,00 g (parâmetro `--ay-max-g`, rótulo de v
 
 ## 2. Conferência do `.tir` (passo 1)
 
-**Conclusão: não determinado.**
-
-Origem dos coeficientes combinados do .tir (REX1, RBX*, RCX1, RBY*, RCY1, RVY*): não determinada. O help do Adams 2024.1 (PAC2002) não traz tabela de valores padrão, só dois arquivos de exemplo (pp. 92-107 do PDF; o segundo, em pp. 105-107, tem RCX1 = RCY1 = 1, REX1 = 0, RVY1 = 0), e o .tir tem outros valores (por exemplo RBX1 = 16,0481, RBY1 = 14,6284, RCY1 = 1,04408), então não são os valores desses exemplos; por outro lado REX1 = REX2 = 0,333333, RBY2 = 10,4, RVY1 = 0,01 e RVY6 = 18 são redondos, e o `.meta.json` não diz como o ajuste foi feito (nem se estes foram ajustados ao TTC). Por isso a variante `pac2002` (hipótese 9b) fica como mais uma hipótese sem validação, e não como referência melhor que a elipse.
+**Não refeita nesta rodada.** A nota do incremento 6 trata do `.tir` Hoosier R25B, que não é o deste caso. Para o `.tir` do TTC Round 6, o estudo do K (`docs/inc9/estudo-k-tracao.md`, §3) conferiu que os coeficientes combinados RBY* e RCY1 existem; a origem do ajuste desses coeficientes não foi conferida, e a variante `pac2002` (hipótese 9b) continua sem validação.
 
 ## Rodada: método linha central (caso sintético)
 
 - R = 9,125 m (origem: skidpad, linha central: R = (D_int + D_ext)/4 com D_int = 15,25 m e D_ext = 21,25 m (Formula SAE Rules 2026 v1.0 (10/09/2025), D.10.1.1; entrada provisória, a confirmar com o regulamento da prova); bitolas do caso da planilha (dados demonstrativos, não do carro): t_f = 1,277 m, t_r = 1,271 m (não entra no R da linha central))
 - O caso da planilha não tem R (R vazio); o valor do método foi aplicado só ao caso deste relatório. A planilha não foi alterada.
 - Caso: massa 500,0 kg, L = 1,594 m, bitola dianteira 1,277 m, Ackermann 100,0 %, CG lateral 0,000 m, aero downforce fixa, arrasto ligado (CdA, Crr).
-- Tempos desta rodada: degrau 1 47,6 s, degrau 2 46,1 s, sensibilidades 40,6 s
+- Tempos desta rodada: degrau 1 52,1 s, degrau 2 46,0 s, sensibilidades 36,6 s
 
 **Aviso: a base "planilha" deste relatório não é a planilha de hoje.** A planilha com R vazio tem a hipótese 3 (cos δ_ref) desligada, e no Python o raio liga o cos δ_ref na dianteira (a Fy dianteira leva cos(L/R)). Com o R informado, a linha `planilha` já tem a hipótese 3 ligada, e o Δ da linha `3` mede só o cos δ do trim contra esse cos δ_ref, não contra a falta dele. Preencha o R na planilha (e ligue a chave da hipótese 3) para a base ser a da planilha.
 
@@ -59,7 +57,7 @@ O degrau 1 é uma identidade quase por construção: os dois códigos usam a fí
 
 Uma linha por variante. Hipóteses numeradas como na spec (1+2 = α cinemático e Ackermann; 3 = cos δ no trim; 7 = os dois sentidos; 9a = Fx exigido por balanço; 9b = PAC2002 combinado; 10 = diferencial travado; 11 = transferência longitudinal em regime; `10+9b` = travado com o PAC2002 combinado). As linhas com a hipótese 7 (`7` e `todas`) mostram o pior sentido. K em °/g; K e o stability index valem em 0,05 g. O stability index (SI) sai em 1/g, com o sinal do C_N estabilizante: positivo = estabilizante (carro estável, subesterço); o Milliken usa o C_N do ISO, de sinal oposto.
 
-A linha `planilha V4.3` (incremento 7, EDR-066) vem logo depois da `planilha`: as fórmulas da V4.3 (Ackermann com o centro da curva na linha do eixo traseiro e Fx exigido por arrasto induzido), desacoplada, com referência na `planilha`. O Δ dela é o efeito das duas formas novas sobre a V4.2. Valor sintético: depende do R desta rodada e do caso sintético, não é resultado do carro.
+A linha `planilha V4.3` (incremento 7, EDR-066) abre a tabela (a `planilha`, V4.2, é calculada como referência e fica fora dela, `--sem-v42`): as fórmulas da V4.3 (Ackermann com o centro da curva na linha do eixo traseiro e Fx exigido por arrasto induzido), desacoplada, com referência na `planilha`. O Δ dela é o efeito das duas formas novas sobre a V4.2. Valor sintético: depende do R desta rodada e do caso sintético, não é resultado do carro.
 
 **Linhas de controle.** As variantes Python (menos a `7`) são resolvidas por um Newton 2-D em (β, δ) com a rotação a_y = A·cos β e a_x = −A·sen β; a `planilha` usa o trim desacoplado, com a_y = A. Duas linhas de controle resolvem as hipóteses da planilha pelo Newton, sem mudar nenhuma hipótese, e separam os dois efeitos (coluna "Δ contra"):
 

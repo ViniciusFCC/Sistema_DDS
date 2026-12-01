@@ -279,7 +279,10 @@ def _rodada(caso, a, nome: str, texto_raio: str, obs_raio: str, aviso_raio) -> t
       "sai em 1/g, com o sinal do C_N estabilizante: positivo = estabilizante (carro estável, subesterço); o Milliken usa "
       "o C_N do ISO, de sinal oposto.")
     w("")
-    w("A linha `planilha V4.3` (incremento 7, EDR-066) vem logo depois da `planilha`: as fórmulas da V4.3 (Ackermann com o "
+    w(("A linha `planilha V4.3` (incremento 7, EDR-066) abre a tabela (a `planilha`, V4.2, é calculada como referência "
+       "e fica fora dela, `--sem-v42`)" if a.sem_v42 else
+       "A linha `planilha V4.3` (incremento 7, EDR-066) vem logo depois da `planilha`")
+      + ": as fórmulas da V4.3 (Ackermann com o "
       "centro da curva na linha do eixo traseiro e Fx exigido por arrasto induzido), desacoplada, com referência na "
       "`planilha`. O Δ dela é o efeito das duas formas novas sobre a V4.2. Valor sintético: depende do R desta rodada e "
       "do caso sintético, não é resultado do carro.")
@@ -586,8 +589,10 @@ def _escrever(a, saida: Path, caso, pior_caso: str, data: str, commit: str, ramo
                          [[f"`{k}`", n(v, 3), u, "sintético (Task 15, sem fonte)", ef, pq]
                           for k, v, u, ef, pq in CASO_SINTETICO]))
         w("")
-    w(f"**Pior origem do caso: {pior_caso}. Geometria sintética** (não há hardpoints do CAD). O pneu é o `.tir` provisório "
-      "do TTC (R25B); mola, MR, barra e RC são valores demonstrativos (T09/E03). **Nenhum número deste relatório é "
+    pneu = ("o `.tir` do TTC Round 6 a 12 psi (o do caso do pneu-1, EDR-075)" if a.sem_v42
+            else "o `.tir` provisório do TTC (R25B)")
+    w(f"**Pior origem do caso: {pior_caso}. Geometria sintética** (não há hardpoints do CAD). O pneu é {pneu}; "
+      "mola, MR, barra e RC são valores demonstrativos (T09/E03). **Nenhum número deste relatório é "
       "resultado do carro** nem validação física (Validation = NOT_VALIDATED, EDR-022). O raio R do skidpad é entrada "
       "\"a confirmar\" (diâmetros e bitola provisórios), e cada rodada traz o R usado e a origem dele. \"? A confirmar\" "
       "na pior origem quer dizer que pelo menos uma entrada do caso (ou o pneu) não tem origem registrada na planilha: "
@@ -613,9 +618,15 @@ def _escrever(a, saida: Path, caso, pior_caso: str, data: str, commit: str, ramo
     w("")
     w("## 2. Conferência do `.tir` (passo 1)")
     w("")
-    w(f"**Conclusão: {CONCLUSAO_TIR}.**")
-    w("")
-    w(NOTA_TIR)
+    if a.sem_v42:
+        w("**Não refeita nesta rodada.** A nota do incremento 6 trata do `.tir` Hoosier R25B, que não é o deste caso. Para "
+          "o `.tir` do TTC Round 6, o estudo do K (`docs/inc9/estudo-k-tracao.md`, §3) conferiu que os coeficientes "
+          "combinados RBY* e RCY1 existem; a origem do ajuste desses coeficientes não foi conferida, e a variante "
+          "`pac2002` (hipótese 9b) continua sem validação.")
+    else:
+        w(f"**Conclusão: {CONCLUSAO_TIR}.**")
+        w("")
+        w(NOTA_TIR)
     w("")
     for linhas_r, _ in blocos:
         md += linhas_r
