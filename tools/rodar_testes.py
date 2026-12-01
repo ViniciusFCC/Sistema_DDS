@@ -89,6 +89,13 @@ PLANILHAS = [("tests/test_workbook.py", 19, "pneu (10_TIRE) da V3.0; registro-de
              ("tests/test_workbook_v4_4.py", 5, "V4.4 (TC-WB44-005 e 006 e 3 checagens de apoio); plano do inc. 8")]
 
 
+# Resumo menor aceito fora do Excel: (PASS esperados, PULADO esperados) quando o script informa "MOTOR: libreoffice". Vale só
+# para o item listado aqui; no Excel o item exige o esperado de PLANILHAS e PULADO reprova. PULADO nunca conta como PASS: o
+# TC-WB43-005 lê HasFormula/FormulaHidden/ProtectContents via COM e não tem equivalente no LibreOffice.
+ESPERADO_SEM_EXCEL: dict[str, tuple[int, int]] = {"tests/test_workbook_v4_3.py": (2, 1)}
+RE_PULADOS = re.compile(r"^(\d+) PULADO\b")
+
+
 _X = "excel/FSAE_EV_Suspension_Fase1_"
 # O .tir (data/Hoosier_R25B_13x7_TTC_provisional.tir) não é rastreado: declará-lo impediria todo pulo; fica fora da conferência.
 _HP = ("data/hardpoints_synthetic_V2.0.csv", "data/hardpoints_synthetic_V2.0.meta.json")
@@ -403,9 +410,12 @@ def argumentos_planilha(script: str, ref30: Path | None = None) -> list[str]:
             str(RAIZ / "data" / "Hoosier_R25B_13x7_TTC_provisional.tir")]
 
 
-def rodar_lista_planilhas(planilhas, pulavel, pulados, resumo, md, ref30: Path | None = None) -> None:
+def rodar_lista_planilhas(planilhas, pulavel, pulados, resumo, md, ref30: Path | None = None,
+                          sem_excel: dict[str, tuple[int, int]] | None = None) -> None:
     """Laço do CA-09: roda cada teste da planilha (ou o pula, se `pulavel(script)` der o commit) e acrescenta linhas a `md`
-    e `resumo`."""
+    e `resumo`. Com "MOTOR: libreoffice", o item de `sem_excel` (padrão: ESPERADO_SEM_EXCEL) passa com o resumo menor e a
+    contagem exata de casos PULADO; em qualquer outro caso, o esperado de `planilhas` com zero PULADO."""
+    sem_excel = ESPERADO_SEM_EXCEL if sem_excel is None else sem_excel
     for script, esperado, fonte in planilhas:
         c_ok = pulavel(script)
         if c_ok:
@@ -418,16 +428,20 @@ def rodar_lista_planilhas(planilhas, pulavel, pulados, resumo, md, ref30: Path |
         linhas = r.stdout.splitlines()
         motor = next((l for l in linhas if l.startswith(("MOTOR:", "NÃO EXECUTÁVEL:"))), "MOTOR: (não informado)")
         resumos = [m for m in map(RE_RESUMO.match, linhas) if m]
+        n_pul = sum(int(m.group(1)) for m in map(RE_PULADOS.match, linhas) if m)
+        esp, esp_pul = sem_excel[script] if motor.startswith("MOTOR: libreoffice") and script in sem_excel else (esperado, 0)
         if r.returncode == 3 and motor.startswith("NÃO EXECUTÁVEL"):
             st, obtido = "NÃO EXECUTÁVEL", "não rodou"
         elif resumos:
             n_pass, n_fail, total = map(int, resumos[-1].groups())
-            obtido = f"{n_pass} PASS, {n_fail} FAIL, de {total}"
-            st = "PASS" if n_fail == 0 and n_pass == total == esperado and r.returncode == 0 else "FAIL"
+            obtido = f"{n_pass} PASS, {n_fail} FAIL, de {total}" + (f", {n_pul} PULADO" if n_pul else "")
+            st = ("PASS" if n_fail == 0 and n_pass == total == esp and n_pul == esp_pul and r.returncode == 0 else "FAIL")
         else:
             st, obtido = "FAIL", "sem linha de resumo"
-        resumo.append(("CA-09", f"planilha Excel x Python ({Path(script).stem})", st))
-        md += [f"- `{script}`: esperado {esperado} ({fonte}); obtido {obtido}; código {r.returncode}: **{st}**",
+        rotulo = f"planilha Excel x Python ({Path(script).stem})" + (f" ({n_pul} caso PULADO, fora da contagem de PASS)" if n_pul else "")
+        resumo.append(("CA-09", rotulo, st))
+        esperado_txt = f"{esp} e {esp_pul} PULADO (motor libreoffice)" if esp_pul else f"{esp}"
+        md += [f"- `{script}`: esperado {esperado_txt} ({fonte}); obtido {obtido}; código {r.returncode}: **{st}**",
                f"- {motor}", ""]
         md += bloco(f"{script}: testes FAIL", "\n".join(l for l in linhas if l.startswith("[FAIL]")))
         md += bloco(f"{script}: stderr (final)", cauda(r.stderr))
