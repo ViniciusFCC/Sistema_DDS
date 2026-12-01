@@ -11,12 +11,12 @@ vêm de casos sintéticos ou demonstrativos, rotulados, e não são resultado do
 
 | Bloco | O que muda para a equipe | Recomendação | Decisão |
 |---|---|---|---|
-| B-CHAVE0 | As chaves h2v e h9v da 24_CURVA somem. A planilha passa a ter uma só forma do Ackermann e do Fx exigido, a da V4.3, que já é a usada hoje. | Aprovar | |
-| B-K-TRACAO | O K passa a contar a força de tração na traseira quando a h9 estiver ligada e CdA, Crr e ρ preenchidos. Com eles vazios, o K fica igual ao da V4.4. | Aprovar, com a forma (ii); ver a pergunta P1 | |
-| B-COERENCIA | Cada meta ganha o campo "valor real do setup". A planilha passa a dizer se o setup cumpre o target, quanto isso custa e quanto muda o tempo do skidpad. | Aprovar, com a pergunta P3 respondida | |
-| B-ORIGENS | O painel conta quantas entradas já são "Dado do T11". A 00_README ganha o roteiro de entrada dos dados. | Aprovar | |
-| B-REGULAMENTO | Os diâmetros do skidpad e os pontos de cada prova passam a vir de uma tabela do regulamento. A troca de edição vira só troca de tabela. | Aprovar, com a escolha (a) da P5 | |
-| B-TEXTOS | Textos que citam a V4.2, as chaves ou as Rules 2026 passam a citar a V5.0 e as Rules 2027. | Aprovar, mas a 02_REQUIREMENTS só depois da conferência da P6 | |
+| B-CHAVE0 | As chaves h2v e h9v da 24_CURVA somem. A planilha passa a ter uma só forma do Ackermann e do Fx exigido, a da V4.3, que já é a usada hoje. | Aprovar |Aprovado como recomendado (2026-12-01) |
+| B-K-TRACAO | O K passa a contar a força de tração na traseira quando a h9 estiver ligada e CdA, Crr e ρ preenchidos. Com eles vazios, o K fica igual ao da V4.4. | Aprovar, com a forma (ii); ver a pergunta P1 |Aprovado como recomendado (2026-12-01) |
+| B-COERENCIA | Cada meta ganha o campo "valor real do setup". A planilha passa a dizer se o setup cumpre o target, quanto isso custa e quanto muda o tempo do skidpad. | Aprovar, com a pergunta P3 respondida |Aprovado como recomendado (2026-12-01) |
+| B-ORIGENS | O painel conta quantas entradas já são "Dado do T11". A 00_README ganha o roteiro de entrada dos dados. | Aprovar |Aprovado como recomendado (2026-12-01) |
+| B-REGULAMENTO | Os diâmetros do skidpad e os pontos de cada prova passam a vir de uma tabela do regulamento. A troca de edição vira só troca de tabela. | Aprovar, com a escolha (a) da P5 |Aprovado como recomendado (2026-12-01) |
+| B-TEXTOS | Textos que citam a V4.2, as chaves ou as Rules 2026 passam a citar a V5.0 e as Rules 2027. | Aprovar, mas a 02_REQUIREMENTS só depois da conferência da P6 |Aprovado como recomendado (2026-12-01) |
 
 Além dos blocos, há perguntas avulsas na seção 3: a P2 e as P4 a P10 decidem detalhes dos blocos, e a seção 4 traz os
 IDs e os EDRs pendentes.
@@ -311,5 +311,22 @@ EDR-036).
 
 ## 7. Registro das decisões
 
-Preencha a coluna "Decisão" da seção 1 (Aprovado, Recusado ou Aprovado com mudança, e qual) e responda de P1 a P10. As
-respostas vão para os EDRs 072, 073, 074 e 076 antes de a 9c começar.
+**Decisão do usuário (2026-12-01): "Approve as recommended".** Os seis blocos estão aprovados como recomendados na seção 1,
+e as perguntas P1 a P10 ficam respondidas pela recomendação de cada uma:
+
+| Pergunta | Resposta |
+|---|---|
+| P1 | Forma (ii), direta + rigidez, no Python e na planilha; o caminho A fica como está (com a parcela direta traseira) |
+| P2 | Parcela avaliada no a_y limite da 16_EQUILIBRIO, o do veredito, dito no B188 |
+| P3 | Tolerância numérica medida; tolerância de projeto opcional por ficha, vazia por padrão, com EDR citado (EDR-073) |
+| P4 | Efeito em segundos como resultado principal; linha de pontos com Tmin como entrada "a confirmar", vazia (EDR-074) |
+| P5 | (a): B5 e B6 continuam entradas, com o valor do regulamento como padrão |
+| P6 | 02_REQUIREMENTS fora da V5.0; conferência regra a regra num passo próprio |
+| P7 | `res_16_tan_delta_ref_arrasto_do_pneu_dianteiro` fica, como informação |
+| P8 | Penalidade 0,125 s (Rules 2027) "a confirmar" contra o documento de 2027 da FSAEB |
+| P9 | Rules 2027 V1.0 FINAL; documentos da FSAEB 2026 PROVISÓRIOS |
+| P10 | Ficha com target e sem setup passa a NÃO AVALIÁVEL; o estado entra no catálogo de dependentes por valor |
+
+Também aprovados: os SUS-1012 a SUS-1015 da seção 4 (criados na 9c); o EDR-023 na alternativa (b) e o EDR-036 na
+opção A, os dois com a criação dos IDs no incremento de cinemática do CAD do T11; a correção da C8 e os 8 nomes que saem,
+que vão ao EDR-076 quando ele for escrito na 9c. Os EDR-072, 073 e 074 passaram a APPROVED nesta data.
