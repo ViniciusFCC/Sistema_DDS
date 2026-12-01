@@ -52,6 +52,8 @@ class Formas:
                 raise ValueError(f"Formas.{nome} deve ser 'v42' ou 'v43'; recebido {v!r}.")
 
 
+# FORMAS_V42: só para as referências V4.3 e V4.4 (A1 do plano do inc. 9). O código novo da V5.0 passa FORMAS_V43 de
+# forma explícita; o padrão das funções existentes continua FORMAS_V42 para não mudar os checks de hoje.
 FORMAS_V42 = Formas()
 FORMAS_V43 = Formas("v43", "v43")
 
@@ -432,7 +434,8 @@ def entrada_limitada(caso: CasoEquilibrio, rodas: tuple, fz: dict, gam: dict) ->
         if f < p["FZMIN"] or f > p["FZMAX"]:
             nome = "FZMIN" if f < p["FZMIN"] else "FZMAX"
             fz_u[c] = p[nome]
-            lims.append(_Limite(c, nome, f, p[nome], f"Fz_{c} = {_num(f, '.1f')} N → {_num(p[nome], '.1f')} N ({nome})"))
+            lims.append(_Limite(c, nome, f, p[nome],
+                                f"Fz_{c} = {_num(f, '.1f')} N → {_num(p[nome], '.1f')} N ({nome})"))
         else:
             fz_u[c] = f
         g_pneu = s_g * gam[c]
@@ -608,8 +611,8 @@ def fx_balanco_exato(caso: CasoEquilibrio, ay_ms2: float, alfa_f: float, alfa_r:
     Resto contra o arrasto induzido F_yf·|α_F| + F_yr·|α_R| (TC-FXI-001 (b); veiculo_base dos testes, R = 8 m, 1 g,
     α contínuos do caso, todos sintéticos): 0,7078 N; razão ao escalar juntos os α por 1/2 e o L/R por 1/2 (R → 2R)
     = 8,051 (O(ε³) com α e L/R da mesma ordem); só os α por 1/2, com R fixo = 1,902 (o resto tem termos α·(L/R)² e
-    α²·(L/R)). Em R = 9,125 m: 0,5325 N, 8,039 e 1,888. A cinemática aproximada usada antes (δ = atan(L/R_c) + α_F − α_R,
-    β = atan(b/R_c) − α_R, que desloca todas as velocidades pelo mesmo α_R) errava O(α·(L/R)²) e dava 0,2607 N
+    α²·(L/R)). Em R = 9,125 m: 0,5325 N, 8,039 e 1,888. A cinemática aproximada usada antes (δ = atan(L/R_c) + α_F −
+    α_R, β = atan(b/R_c) − α_R, que desloca todas as velocidades pelo mesmo α_R) errava O(α·(L/R)²) e dava 0,2607 N
     (R = 8 m) e 0,1897 N (R = 9,125 m).
     """
     cin = cinematica_rigida(caso, alfa_f, alfa_r)
@@ -632,10 +635,10 @@ def fx_exigido_traseira(caso: CasoEquilibrio, ay_ms2: float, *, formas: Formas =
     F_yf·tan δ − m·a_y·tan β (fx_balanco_exato, que usa δ e β exatos de cinematica_rigida: δ = atan2(L − C_x, C_y) +
     α_F), a derivação de 1ª ordem (δ ≈ L/R + α_F − α_R, β ≈ b/R − α_R; só na dedução, o código não calcula δ aqui)
     mostra que os termos em b/R se cancelam (o termo da v42, com δ_ref = L/R no argumento de tan, é a parte que se
-    cancela) e sobra o arrasto induzido; a diferença é de 3ª ordem com α e L/R da mesma ordem. Entra com a mesma condição do termo da v42 (tração ativa e raio_m). Exige a_y >= 0 (curva à
-    esquerda; a direita é espelhar(caso)): com a_y < 0 dá ValueError, porque F_yf < 0 zeraria o termo. Curva dianteira inválida:
-    devolve o motivo MSG_FX_SEM_FRENTE (str), em vez de um número (decisão D3). Omissão rotulada (spec §4.2):
-    Σ F_yi·(δ_i − δ̄) por roda.
+    cancela) e sobra o arrasto induzido; a diferença é de 3ª ordem com α e L/R da mesma ordem. Entra com a mesma
+    condição do termo da v42 (tração ativa e raio_m). Exige a_y >= 0 (curva à esquerda; a direita é espelhar(caso)): com
+    a_y < 0 dá ValueError, porque F_yf < 0 zeraria o termo. Curva dianteira inválida: devolve o motivo MSG_FX_SEM_FRENTE
+    (str), em vez de um número (decisão D3). Omissão rotulada (spec §4.2): Σ F_yi·(δ_i − δ̄) por roda.
     """
     cfg = caso.cfg
     fx = 0.0

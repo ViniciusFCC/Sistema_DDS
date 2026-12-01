@@ -39,7 +39,8 @@ Valores de teste só nas cópias. Mudanças de valor da V4.2 -> V4.3 com o padr�
 do 004; nenhuma tolerância foi afrouxada.
 
 TC-WB43-005 (barra de fórmulas): abre a V4.3 pelo Excel (COM, só leitura, em cópia) e confere, em 16_EQUILIBRIO B84 e B9 e em 17_EQ_PAR
-BP24, `HasFormula` True e `FormulaHidden` False, e que a aba não tem proteção (`ProtectContents` False).
+BP24, `HasFormula` True e `FormulaHidden` False, e que a aba não tem proteção (`ProtectContents` False). Fora do Excel sai PULADO (impresso, nunca conta como PASS) e o 003 e o 004
+rodam: no LibreOffice o resumo é "2 PASS, 0 FAIL, de 2 testes" mais a linha "1 PULADO" (o executor aceita só com esse motor).
 "Passou" = a planilha reproduz o Python e a V4.2; não é validação física.
 """
 import dataclasses, math, os, sys, tempfile, time
@@ -922,17 +923,23 @@ def tc_wb43_005(tmp: Path) -> None:
 
 
 falhas_005: list = []
+pulados: list[str] = []   # casos não avaliados neste motor; nunca contam como PASS
 with tempfile.TemporaryDirectory(prefix="dds_wb43_") as _t:
     _t = Path(_t)
     tc_wb43_003(_t)
     if not SUB or "TC005" in SUB:
         if MOTOR != "excel":
-            print("TC-WB43-005 NÃO EXECUTÁVEL: só no Excel (COM)"); sys.exit(3)
-        tc_wb43_005(_t)
-        check("TC-WB43-005: no Excel, 16_EQUILIBRIO B84 e B9 e 17_EQ_PAR BP24 com HasFormula True, FormulaHidden False e a aba sem "
-              "proteção", not falhas_005, f"{falhas_005}")
+            # HasFormula/FormulaHidden/ProtectContents só existem pelo COM do Excel: fora dele o caso sai PULADO (impresso, fora
+            # da contagem de PASS) e o 003 e o 004 rodam; o executor aceita o resumo menor só com "MOTOR: libreoffice".
+            print(f"TC-WB43-005 PULADO: só no Excel (COM); motor {MOTOR}"); pulados.append("TC-WB43-005")
+        else:
+            tc_wb43_005(_t)
+            check("TC-WB43-005: no Excel, 16_EQUILIBRIO B84 e B9 e 17_EQ_PAR BP24 com HasFormula True, FormulaHidden False e a aba sem "
+                  "proteção", not falhas_005, f"{falhas_005}")
     tc_wb43_004(_t)
 
 print("\n--- Resumo ---"); p = sum(1 for _, s in results if s == "PASS"); f = len(results) - p
 print(f"{p} PASS, {f} FAIL, de {len(results)} testes")
+if pulados:
+    print(f"{len(pulados)} PULADO (fora da contagem de PASS): {', '.join(pulados)}")
 sys.exit(1 if f else 0)

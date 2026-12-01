@@ -223,11 +223,36 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
     except Exception as e:      # noqa: BLE001
         ok_j = False
         print("  (j) exceção:", type(e).__name__, e)
-    # (k) sem a V3.0 de referência (ref30=None), nenhum argumento da planilha vira o texto "None"
-    ok_k = all("None" not in a for sc in ("tests/test_suspensao.py", "tests/test_x_v4_0.py", "tests/test_workbook_v4_4.py",
+    # (k) resumo menor fora do Excel (CA-09): só com "MOTOR: libreoffice", só para o item declarado em ESPERADO_SEM_EXCEL e só
+    # com a contagem de PULADO exata; no Excel o item continua exigindo o resumo inteiro, e PULADO no Excel reprova
+    lo = ["MOTOR: libreoffice (x)", "TC-X PULADO: só no Excel (COM)", "2 PASS, 0 FAIL, de 2 testes",
+          "1 PULADO (fora da contagem de PASS): TC-X"]
+    ka = script_texto("ka.py", lo)                                                   # LibreOffice, 2/2 + 1 PULADO: PASS
+    kb = script_texto("kb.py", ["MOTOR: excel (x)", *lo[1:]])                        # Excel com PULADO: FAIL
+    kc = script_texto("kc.py", ["MOTOR: excel (x)", "3 PASS, 0 FAIL, de 3 testes"])  # Excel 3/3: PASS
+    kd = script_texto("kd.py", [lo[0], lo[2]])                                       # LibreOffice sem o PULADO: FAIL
+    ke = script_texto("ke.py", lo)                                                   # fora de ESPERADO_SEM_EXCEL: FAIL
+    kf = script_texto("kf.py", lo[1:])                                               # motor não informado: FAIL
+    kg = script_texto("kg.py", [*lo[:3], "2 PULADO (fora da contagem de PASS): TC-X, TC-Y"])   # PULADO a mais: FAIL
+    sem_excel = {s: (2, 1) for s in (ka, kb, kc, kd, kf, kg)}
+    pulados_k, resumo_k, md_k = [], [], []
+    try:
+        rt.rodar_lista_planilhas([(s, 3, "f") for s in (ka, kb, kc, kd, ke, kf, kg)], lambda s: None,
+                                 pulados_k, resumo_k, md_k, sem_excel=sem_excel)
+        ok_k = ([x[2] for x in resumo_k] == ["PASS", "FAIL", "PASS", "FAIL", "FAIL", "FAIL", "FAIL"] and pulados_k == []
+                and "1 caso PULADO" in resumo_k[0][1] and "PULADO" not in resumo_k[2][1]
+                and any("1 PULADO" in l and "ka.py" in l for l in md_k)
+                and rt.ESPERADO_SEM_EXCEL == {"tests/test_workbook_v4_3.py": (2, 1)})
+        if not ok_k:
+            print("  (k)", resumo_k)
+    except Exception as e:      # noqa: BLE001
+        ok_k = False
+        print("  (k) exceção:", type(e).__name__, e)
+    # (l) sem a V3.0 de referência (ref30=None), nenhum argumento da planilha vira o texto "None"
+    ok_l = all("None" not in a for sc in ("tests/test_suspensao.py", "tests/test_x_v4_0.py", "tests/test_workbook_v4_4.py",
                                           "tests/test_outro.py") for a in rt.argumentos_planilha(sc, None))
-    # (l) o limite de tempo de cada planilha vem de TIMEOUT_PLANILHAS (lido do módulo, sem número fixo no teste)
-    ok_l = bool(rt.TIMEOUT_PLANILHAS) and all(isinstance(v, int) and v > 1800 for v in rt.TIMEOUT_PLANILHAS.values())
+    # (m) o limite de tempo de cada planilha vem de TIMEOUT_PLANILHAS (lido do módulo, sem número fixo no teste)
+    ok_m = bool(rt.TIMEOUT_PLANILHAS) and all(isinstance(v, int) and v > 1800 for v in rt.TIMEOUT_PLANILHAS.values())
     _rodar_orig, usados = rt.rodar, {}
     try:
         rt.rodar = lambda cmd, timeout=None, **kw: (usados.__setitem__(cmd[0], timeout), _rodar_orig(cmd, timeout=timeout, **kw))[1]
@@ -235,24 +260,24 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
             script_k = script_texto("pk.py", ["MOTOR: excel", "1 PASS, 0 FAIL, de 1 testes"])
             rt.TIMEOUT_PLANILHAS[script_k] = lim + 1
             rt.rodar_lista_planilhas([(script_k, 1, "f")], lambda s: None, [], [], [])
-            ok_l = ok_l and usados.get(script_k) == lim + 1
+            ok_m = ok_m and usados.get(script_k) == lim + 1
             del rt.TIMEOUT_PLANILHAS[script_k]
             break
         rt.rodar_lista_planilhas([(pa, 1, "f")], lambda s: None, [], [], [])
-        ok_l = ok_l and usados.get(pa) == 1800
+        ok_m = ok_m and usados.get(pa) == 1800
     except Exception as e:      # noqa: BLE001
-        ok_l = False
-        print("  (l) exceção:", type(e).__name__, e)
+        ok_m = False
+        print("  (m) exceção:", type(e).__name__, e)
     finally:
         rt.rodar = _rodar_orig
-    ok_f = all((ok_f1, ok_f2, ok_f3, ok_f4, ok_f5, ok_f6, ok_g, ok_h1, ok_h2, ok_h3, ok_h4, ok_h5, ok_i, ok_j, ok_k, ok_l))
+    ok_f = all((ok_f1, ok_f2, ok_f3, ok_f4, ok_f5, ok_f6, ok_g, ok_h1, ok_h2, ok_h3, ok_h4, ok_h5, ok_i, ok_j, ok_k, ok_l, ok_m))
 
     check("TC-RUN-001 executor: tempo-limite encerra a árvore, saída UTF-8, orçamento, regra da mutação e --pular-recentes",
           ok_a and ok_b and ok_c and ok_d and ok_e and ok_f,
           f"(a) estourou={a.estourou}, código={a.returncode}, {a.tempo_s:.1f} s, neto {neto} vivo={vivo}; "
           f"(b) {b.stdout.strip()!r}, código={b.returncode}; (c) {ok_c}; "
           f"(d) estourou={r.estourou}, {dur:.1f} s, detectado={mp.detectado(r)}, orçamento={orc.total_s:g}; (e) levantou={levantou}, neto {neto_e} vivo={vivo_e}; "
-          f"(f) {[ok_f1, ok_f2, ok_f3, ok_f4, ok_f5, ok_f6, ok_g, ok_h1, ok_h2, ok_h3, ok_h4, ok_h5, ok_i, ok_j, ok_k, ok_l]}")
+          f"(f) {[ok_f1, ok_f2, ok_f3, ok_f4, ok_f5, ok_f6, ok_g, ok_h1, ok_h2, ok_h3, ok_h4, ok_h5, ok_i, ok_j, ok_k, ok_l, ok_m]}")
 
 print("\n--- Resumo ---")
 n_pass = sum(1 for _, s, _ in results if s == "PASS")

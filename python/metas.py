@@ -13,6 +13,11 @@ Estado de coerência (decisão 4 do plano; a primeira regra que bate decide):
 4. compromisso declarado preenchido: com EDR no formato `EDR-ddd` -> COMPROMISSO DECLARADO; sem EDR ou fora do formato ->
    CONFLITO: compromisso sem EDR (spec §5 item 1c);
 5. senão -> COERENTE (regras avaliadas: vocabulário e sobredeterminação).
+Esta é a cadeia da V4.2 a V4.4 (`regras="v42"`). Na V5.0 (`regras="v50"`, o padrão; inc. 9, spec §4.3 e C4) entram,
+entre a 3 e a 4: sem valor real do setup -> NÃO AVALIÁVEL: sem valor real do setup; resultado com o setup fora da
+tolerância -> CONFLITO: resíduo da malha fechada; custo > 0 -> CONFLITO: custo sem justificativa (sem EDR) ou
+COMPROMISSO DECLARADO (com EDR). O COERENTE da V5.0 diz "regras avaliadas: vocabulário, sobredeterminação, malha fechada
+e custo". O efeito no objetivo (`efeito_objetivo_s`) é informativo e não muda o estado.
 O texto final é `<estado> · <pior origem da grandeza>` (spec §4.4). Que o EDR citado existe e está aprovado é conferido
 fora da planilha (TC-WB42-001 e `conferir_viva`): uma cópia do status do EDR na planilha envelheceria em silêncio.
 
@@ -26,6 +31,7 @@ grafo de fórmulas, `raizes.Grafo`). Linha sem fonte não existe.
 """
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 
@@ -81,6 +87,21 @@ SEM_RELACAO = "sem relação na 23_LISTAS"          # o que a coluna Alavanca mo
 MOTIVO_NAO_AVALIAVEL = "meta sem valor ou papel (TBD)"
 MOTIVO_COERENTE = "regras avaliadas: vocabulário e sobredeterminação"
 MOTIVO_SEM_EDR = "compromisso sem EDR"
+# Coerência completa (V5.0, inc. 9; spec §4.3 e C4): os dois motivos do NÃO AVALIÁVEL e os dois CONFLITOs novos.
+MOTIVO_TBD = MOTIVO_NAO_AVALIAVEL
+MOTIVO_SEM_SETUP = "sem valor real do setup"
+MOTIVO_RESIDUO = "resíduo da malha fechada"
+MOTIVO_CUSTO = "custo sem justificativa"
+MOTIVO_COERENTE_V50 = "regras avaliadas: vocabulário, sobredeterminação, malha fechada e custo"
+# Revisão do PR #47: setup preenchido sem resultado do modelo não é "resíduo fora da tolerância"; e custo preenchido sem
+# número (o N/A da 20_EQ_TROCA) não muda o estado (TC-COE-002), mas o motivo não pode dizer que o custo foi avaliado.
+MOTIVO_SEM_RESULTADO = "sem resultado do modelo com o setup"
+MOTIVO_COERENTE_SEM_CUSTO = "regras avaliadas: vocabulário, sobredeterminação e malha fechada; custo sem número"
+# Tolerância do resíduo por target, na unidade da grandeza: resolução numérica medida em 2026-11-30 por refinamento
+# (tools/tolerancia_residuo.py; docs/inc9/tolerancia-residuo.md; spec C6, método do EDR-056). TARGET-003 (λ_f): fórmula
+# fechada, variação 0, fica o piso de 1e-9. TARGET-006 (K, °/g): variação de até 3,5e-11 °/g com os passos ÷2 e ÷4, fica o
+# piso de 1e-9 °/g. TARGET-007 (veredito) é texto e compara exato. Target fora do dict: comparação exata.
+TOL_RESIDUO: dict[str, float] = {"TARGET-003": 1e-9, "TARGET-006": 1e-9}
 SEPARADOR = " · "                                # entre o estado e a pior origem (spec §4.4)
 PIOR_PRIMEIRO = ("CONFLITO", "NÃO AVALIÁVEL", "COMPROMISSO DECLARADO", "COERENTE")   # pior coerência no dashboard
 
@@ -167,6 +188,10 @@ class Ficha:
     compromisso: object
     edr: object
     pior_origem: str
+    # Coerência completa (V5.0, inc. 9, spec §4.3): com padrão None, para não quebrar quem constrói Ficha hoje.
+    valor_setup: object = None           # valor real do setup (mola de catálogo, barra disponível); None = vazio
+    resultado_com_setup: object = None   # a grandeza que o modelo direto dá com o valor real do setup
+    custo_ms2: object = None             # custo do comportamento (20_EQ_TROCA) [m/s²]; > 0 pede EDR
 
 
 def campo_valido(campo: str, valor) -> bool:
@@ -210,9 +235,68 @@ def sobredeterminadas(fichas: list[Ficha]) -> set[str]:
     return {t for ids in por_alavanca.values() if len(ids) > 1 for t in ids}
 
 
-def estado_coerencia(f: Ficha, fichas: list[Ficha]) -> tuple[str, str]:
+def _numero(v) -> float | None:
+    """v como número finito (int ou float, nunca bool nem texto), ou None."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+        return None
+    return float(v)
+
+
+def residuo(f: Ficha) -> float | None:
+    """Resíduo da malha fechada (spec §4.3, item 1): resultado com o valor real do setup menos o target, na unidade da
+    grandeza. None se o setup estiver vazio ou se o target ou o resultado não forem números finitos."""
+    if valor_tbd(f.valor_setup):
+        return None
+    alvo, res = _numero(f.valor), _numero(f.resultado_com_setup)
+    if alvo is None or res is None:
+        return None
+    return res - alvo
+
+
+def _tol_da_ficha(f: Ficha, tol) -> float:
+    """Tolerância do resíduo da ficha: número (igual para todas) ou dict por target (TOL_RESIDUO); target fora do dict:
+    0 (comparação exata)."""
+    if isinstance(tol, dict):
+        return float(tol.get(f.target, 0.0))
+    return float(tol)
+
+
+def _resultado_utilizavel(f: Ficha) -> bool:
+    """O modelo deu resultado com o setup? Número finito, ou texto quando o target é texto (o veredito). Vazio, N/A,
+    texto de erro ou NaN com target numérico: não (MOTIVO_SEM_RESULTADO, revisão do PR #47)."""
+    if _numero(f.resultado_com_setup) is not None:
+        return True
+    return (isinstance(f.valor, str) and _numero(f.valor) is None and isinstance(f.resultado_com_setup, str)
+            and not valor_tbd(f.resultado_com_setup) and not f.resultado_com_setup.strip().startswith("N/A"))
+
+
+def _malha_fechada_ok(f: Ficha, tol) -> bool:
+    """O resultado com o setup bate com o target? Número: |resíduo| <= tol da ficha. Target de texto (o veredito, por
+    exemplo): o resultado é o mesmo texto, exato (espaços nas pontas ignorados). Sem resultado utilizável: não bate."""
+    r = residuo(f)
+    if r is not None:
+        return abs(r) <= _tol_da_ficha(f, tol)
+    if isinstance(f.valor, str) and isinstance(f.resultado_com_setup, str):
+        return f.valor.strip(" ") == f.resultado_com_setup.strip(" ")
+    return False
+
+
+def estado_coerencia(f: Ficha, fichas: list[Ficha], *, tol=None, regras: str = "v50") -> tuple[str, str]:
     """(estado, motivo) da ficha `f` entre as `fichas` (que incluem `f`), pela ordem de regras do módulo. O motivo é
-    vazio em COMPROMISSO DECLARADO."""
+    vazio em COMPROMISSO DECLARADO.
+
+    regras="v42" é a cadeia da V4.2 a V4.4 (regras 1 a 5 do módulo), a que a planilha dessas versões reproduz
+    (TC-WB42-003 e TC-WB42-006). regras="v50" (padrão; spec §4.3, C4) acrescenta, depois do TBD e antes do compromisso:
+    - sem valor real do setup -> NÃO AVALIÁVEL (MOTIVO_SEM_SETUP);
+    - resultado com o setup fora da tolerância (`tol`; padrão TOL_RESIDUO) -> CONFLITO (MOTIVO_RESIDUO);
+    - custo > 0 sem EDR no formato -> CONFLITO (MOTIVO_CUSTO); custo > 0 com EDR -> COMPROMISSO DECLARADO.
+    Setup preenchido sem resultado utilizável do modelo -> NÃO AVALIÁVEL (MOTIVO_SEM_RESULTADO), antes do resíduo. Custo
+    vazio, ≤ 0 ou não numérico não muda o estado; o não numérico (e preenchido) troca o motivo do COERENTE por
+    MOTIVO_COERENTE_SEM_CUSTO. Depois disso valem o compromisso e o COERENTE da V4.2, com o
+    motivo MOTIVO_COERENTE_V50.
+    """
+    if regras not in ("v42", "v50"):
+        raise ValueError(f"regras deve ser 'v42' ou 'v50'; recebido {regras!r}.")
     for chave, nome in CAMPOS_VOCAB:
         if not campo_valido(chave, getattr(f, chave)):
             return "CONFLITO", f"{nome} fora do vocabulário"
@@ -220,9 +304,21 @@ def estado_coerencia(f: Ficha, fichas: list[Ficha]) -> tuple[str, str]:
         return "CONFLITO", f"sobredeterminação ({alavanca(f.target)}; escolha qual manda)"
     if f.papel == "TBD" or valor_tbd(f.valor):
         return "NÃO AVALIÁVEL", MOTIVO_NAO_AVALIAVEL
+    if regras == "v50":
+        if valor_tbd(f.valor_setup):
+            return "NÃO AVALIÁVEL", MOTIVO_SEM_SETUP
+        if not _resultado_utilizavel(f):
+            return "NÃO AVALIÁVEL", MOTIVO_SEM_RESULTADO
+        if not _malha_fechada_ok(f, TOL_RESIDUO if tol is None else tol):
+            return "CONFLITO", MOTIVO_RESIDUO
+        custo = _numero(f.custo_ms2)
+        if custo is not None and custo > 0.0:
+            return ("COMPROMISSO DECLARADO", "") if edr_no_formato(f.edr) else ("CONFLITO", MOTIVO_CUSTO)
+        if custo is None and not valor_tbd(f.custo_ms2) and not compromisso_preenchido(f.compromisso):
+            return "COERENTE", MOTIVO_COERENTE_SEM_CUSTO
     if compromisso_preenchido(f.compromisso):
         return ("COMPROMISSO DECLARADO", "") if edr_no_formato(f.edr) else ("CONFLITO", MOTIVO_SEM_EDR)
-    return "COERENTE", MOTIVO_COERENTE
+    return "COERENTE", MOTIVO_COERENTE if regras == "v42" else MOTIVO_COERENTE_V50
 
 
 def _texto_estado(estado: str, motivo: str) -> str:
@@ -231,9 +327,10 @@ def _texto_estado(estado: str, motivo: str) -> str:
     return f"{estado}: {motivo}" if motivo else estado
 
 
-def texto_coerencia(f: Ficha, fichas: list[Ficha]) -> str:
-    """Texto exato da coluna Coerência (G5): `<estado>[: motivo] · <pior origem da grandeza>`."""
-    estado, motivo = estado_coerencia(f, fichas)
+def texto_coerencia(f: Ficha, fichas: list[Ficha], *, tol=None, regras: str = "v50") -> str:
+    """Texto exato da coluna Coerência (G5): `<estado>[: motivo] · <pior origem da grandeza>`. `tol` e `regras`: como
+    em `estado_coerencia` (a planilha V4.2 a V4.4 é regras="v42")."""
+    estado, motivo = estado_coerencia(f, fichas, tol=tol, regras=regras)
     return f"{_texto_estado(estado, motivo)}{SEPARADOR}{f.pior_origem}"
 
 
@@ -252,3 +349,30 @@ def pior_coerencia(textos: list[str]) -> str:
 def compromissos(textos: list[str]) -> int:
     """Quantos textos de coerência são COMPROMISSO DECLARADO."""
     return sum(t.startswith("COMPROMISSO DECLARADO") for t in textos)
+
+
+def contagem_por_motivo(textos: list[str]) -> dict[str, int]:
+    """Quantas fichas há por motivo (14_DASHBOARD, C4), a partir dos textos de coerência (cada texto é uma ficha e conta
+    uma vez). A chave é o motivo depois de `<estado>: `; COERENTE conta como "COERENTE" e COMPROMISSO DECLARADO pelo
+    próprio estado. Texto sem estado conhecido é erro (como em `pior_coerencia`)."""
+    saida: dict[str, int] = {}
+    for t in textos:
+        cabeca = t.split(SEPARADOR, 1)[0]
+        estado = next((e for e in PIOR_PRIMEIRO if cabeca.startswith(e)), None)
+        if estado is None:
+            raise ValueError(f"texto de coerência sem estado conhecido: {t!r}")
+        resto = cabeca[len(estado):]
+        chave = resto[2:] if resto.startswith(": ") else estado
+        saida[chave] = saida.get(chave, 0) + 1
+    return saida
+
+
+def efeito_objetivo_s(R_m, ay_atual_ms2, ay_neutro_ms2) -> tuple[float | None, float | None]:
+    """(Δt [s], Δt [%]) do skidpad entre o acerto atual e o neutro (spec §4.3, item 3; D6 e C5): t = 2π·√(R/a_y),
+    Δt = t(atual) − t(neutro), % sobre t(neutro). Informativo: não muda o estado. R ou a_y inválido (vazio, texto, bool,
+    não finito ou ≤ 0): (None, None), nunca um número com R = 0."""
+    R, a1, a0 = _numero(R_m), _numero(ay_atual_ms2), _numero(ay_neutro_ms2)
+    if R is None or a1 is None or a0 is None or R <= 0.0 or a1 <= 0.0 or a0 <= 0.0:
+        return None, None
+    t1, t0 = 2.0 * math.pi * math.sqrt(R / a1), 2.0 * math.pi * math.sqrt(R / a0)
+    return t1 - t0, 100.0 * (t1 - t0) / t0

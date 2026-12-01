@@ -1,0 +1,14 @@
+chave,valor,unidade,documento,edicao,regra,pagina,status
+skidpad_diametro_interno_m,15.25,m,FSAE Rules 2027,V1.0 (1 Sept 2026),D.10.1.1,137,FINAL
+skidpad_diametro_externo_m,21.25,m,FSAE Rules 2027,V1.0 (1 Sept 2026),D.10.1.1,138,FINAL
+skidpad_largura_faixa_m,3.0,m,FSAE Rules 2027,V1.0 (1 Sept 2026),D.10.1.1,138,FINAL
+skidpad_posicao_cones,"Cones por dentro do círculo interno (16 ou 17) e por fora do externo (13); a faixa de 3,0 m fica entre eles",texto,FSAE Rules 2027,V1.0 (1 Sept 2026),D.10.1.2 a,138,FINAL
+skidpad_penalidade_cone_s,0.125,s,FSAE Rules 2027,V1.0 (1 Sept 2026),D.10.3.1,139,FINAL
+skidpad_tempo,"Tempo corrigido = média da 2ª volta (círculo direito) e da 4ª volta (círculo esquerdo), mais a penalidade por cone derrubado",texto,FSAE Rules 2027,V1.0 (1 Sept 2026),D.10.2.3 e D.10.4.1,139,FINAL
+skidpad_tmax_regra,Tmax = 125% de Tmin (Tmin = menor tempo corrigido entre as equipes),texto,FSAE Rules 2027,V1.0 (1 Sept 2026),D.10.4.1,139,FINAL
+pontos_max_aceleracao,90,pontos,FSAEB 2026 Rules Addendum,V1.3 (01/Apr/2026),BR.2.3,5,PROVISÓRIO
+pontos_max_skidpad,75,pontos,FSAEB 2026 Rules Addendum,V1.3 (01/Apr/2026),BR.2.3,5,PROVISÓRIO
+pontos_max_autocross,120,pontos,FSAEB 2026 Rules Addendum,V1.3 (01/Apr/2026),BR.2.3,5,PROVISÓRIO
+pontos_max_eficiencia,100,pontos,FSAEB 2026 Rules Addendum,V1.3 (01/Apr/2026),BR.2.3,5,PROVISÓRIO
+pontos_max_enduro,230,pontos,FSAEB 2026 Rules Addendum,V1.3 (01/Apr/2026),BR.2.3,5,PROVISÓRIO
+pontos_max_total,1000,pontos,FSAEB 2026 Rules Addendum,V1.3 (01/Apr/2026),BR.2.3,5,PROVISÓRIO

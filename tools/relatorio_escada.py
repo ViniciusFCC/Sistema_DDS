@@ -19,6 +19,10 @@ O raio R do skidpad é entrada "a confirmar". Este script nunca escolhe um R:
   bitola), a meia largura do pneu do `.tir` e os diâmetros do skidpad (Formula SAE Rules 2026 v1.0, D.10.1.1). A origem do
   R vai sozinha para o relatório; é exclusivo de --raio. Cada método dá uma rodada (seção) no mesmo arquivo.
 - O degrau 2 roda sempre com a linha "planilha V4.3" (`incluir_v43=True`).
+- --sem-v42 (incremento 9, A1 do plano; relatório da V5.0): o degrau 2 sai sem a linha "planilha" (as fórmulas da V4.2,
+  `incluir_v42=False`; os Δ das outras linhas não mudam). O caso é o da V4.4 capturado em
+  `data/casos/caso_pneu1_demonstrativo.json` (`caso_pneu1.caso_de_dados`, .tir de 12 psi do TTC Round 6), sem recálculo
+  de planilha. Exige `--saida` fora de `docs/inc6/` (código 2), porque `docs/inc6/` guarda a evidência do inc. 6.
 - --ay-max-g G (padrão 2,0) é a faixa de busca da saturação, rotulada no relatório; não é dado do carro.
 
 Saída: 0 = gravado; 1 = a referência mudou durante a execução; 2 = recusa (argumentos, arquivo existente);
@@ -44,11 +48,13 @@ RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "tests"))   # recalculo_planilha mora em tests/
 
 import caso_planilha as cp  # noqa: E402
+import caso_pneu1 as cp1  # noqa: E402
 import equilibrio as eq  # noqa: E402
 import escada  # noqa: E402
 import mmm  # noqa: E402
 import recalculo_planilha as rc  # noqa: E402
 import skidpad as sk  # noqa: E402
+from raizes import PIOR_PRIMEIRO  # noqa: E402
 from suspension_model import G  # noqa: E402
 
 XLSX = RAIZ / "excel" / "FSAE_EV_Suspension_Fase1_V4_2.xlsx"
@@ -221,7 +227,7 @@ def _rodada(caso, a, nome: str, texto_raio: str, obs_raio: str, aviso_raio) -> t
     d1 = escada.degrau_1(caso, a.ay_max_g)
     t_d1 = time.perf_counter() - t0
     t0 = time.perf_counter()
-    d2 = escada.degrau_2(caso, a.ay_max_g, incluir_v43=True)
+    d2 = escada.degrau_2(caso, a.ay_max_g, incluir_v43=True, incluir_v42=not a.sem_v42)
     t_d2 = time.perf_counter() - t0
     t0 = time.perf_counter()
     sens = escada.sensibilidades(caso, a.ay_max_g)
@@ -273,7 +279,10 @@ def _rodada(caso, a, nome: str, texto_raio: str, obs_raio: str, aviso_raio) -> t
       "sai em 1/g, com o sinal do C_N estabilizante: positivo = estabilizante (carro estável, subesterço); o Milliken usa "
       "o C_N do ISO, de sinal oposto.")
     w("")
-    w("A linha `planilha V4.3` (incremento 7, EDR-066) vem logo depois da `planilha`: as fórmulas da V4.3 (Ackermann com o "
+    w(("A linha `planilha V4.3` (incremento 7, EDR-066) abre a tabela (a `planilha`, V4.2, é calculada como referência "
+       "e fica fora dela, `--sem-v42`)" if a.sem_v42 else
+       "A linha `planilha V4.3` (incremento 7, EDR-066) vem logo depois da `planilha`")
+      + ": as fórmulas da V4.3 (Ackermann com o "
       "centro da curva na linha do eixo traseiro e Fx exigido por arrasto induzido), desacoplada, com referência na "
       "`planilha`. O Δ dela é o efeito das duas formas novas sobre a V4.2. Valor sintético: depende do R desta rodada e "
       "do caso sintético, não é resultado do carro.")
@@ -405,6 +414,9 @@ def main() -> int:
                     help="Task 15: aplica o caso sintético (h2 e h9 ligadas, massa que satura; tabela no topo) e rotula "
                          "tudo como sintético; exige R explícito; a saída padrão passa a ser "
                          "docs/inc6/escada-caso-sintetico.md")
+    ap.add_argument("--sem-v42", action="store_true",
+                    help="relatório da V5.0: sem a linha `planilha` (V4.2), caso da V4.4 capturado "
+                         "(data/casos/caso_pneu1_demonstrativo.json), sem recálculo; exige --saida fora de docs/inc6/")
     ap.add_argument("--ay-max-g", type=float, default=2.0,
                     help="faixa de busca da saturação [g] (rotulada no relatório; padrão 2,0; não é dado do carro)")
     a = ap.parse_args()
@@ -437,6 +449,15 @@ def main() -> int:
         if not a.metodo_raio and a.raio is None:
             print("RECUSADO: --caso-sintetico exige um R explícito (--metodo-raio ou --raio)", file=sys.stderr)
             return 2
+    if a.sem_v42:
+        if a.saida is None:
+            print("RECUSADO: --sem-v42 exige --saida (fora de docs/inc6/)", file=sys.stderr)
+            return 2
+        alvo = (a.saida if a.saida.is_absolute() else Path.cwd() / a.saida).resolve()
+        if (RAIZ / "docs" / "inc6").resolve() in alvo.parents:
+            print("RECUSADO: --sem-v42 não grava em docs/inc6/ (evidência do incremento 6); use docs/inc9/ ou outro "
+                  "caminho", file=sys.stderr)
+            return 2
     if a.saida is None:
         a.saida = SAIDA_SINTETICO if a.caso_sintetico else SAIDA_PADRAO
     saida = a.saida if a.saida.is_absolute() else Path.cwd() / a.saida
@@ -447,6 +468,23 @@ def main() -> int:
     if saida.exists() and not a.sobrescrever:
         print(f"RECUSADO: {saida} já existe (use --sobrescrever)", file=sys.stderr)
         return 2
+    data = dt.datetime.now().isoformat(timespec="seconds")
+    commit = git("rev-parse", "HEAD")
+    ramo = git("rev-parse", "--abbrev-ref", "HEAD")
+    sujo = bool(git("status", "--porcelain", "--untracked-files=no"))
+    if a.sem_v42:
+        dados = cp1.ler_caso(cp1.CAMINHO_DEMONSTRATIVO)
+        familia = cp1.familia_ttc()
+        caso = cp1.caso_de_dados(dados, familia).caso
+        tir_v44 = Path(familia.at_pressure(cp1.PRESSAO_DO_CASO_PSI).source_path)
+        origens_caso = {v.origem for v in cp1.valores_usados(dados) if v.origem}
+        pior_caso = next((o for o in PIOR_PRIMEIRO if o in origens_caso), "? A confirmar")
+        return _escrever(a, saida, caso, pior_caso, data, commit, ramo, sujo,
+                         [f"- Caso: o da V4.4 capturado em `{cp1.CAMINHO_DEMONSTRATIVO.relative_to(RAIZ).as_posix()}` "
+                          f"(SHA-256 `{sha256(cp1.CAMINHO_DEMONSTRATIVO)}`; a captura guarda o SHA da planilha), montado "
+                          "por `caso_pneu1.caso_de_dados`; nenhuma planilha foi aberta nem recalculada.",
+                          f"- Pneu: `{tir_v44.name}` (TTC Round 6, 12 psi; SHA-256 `{sha256(tir_v44)}`), o do caso do "
+                          "pneu-1 (EDR-075), em ISO_TYDEX"])
     if not XLSX.exists():
         print(f"RECUSADO: falta {XLSX}", file=sys.stderr)
         return 2
@@ -455,11 +493,6 @@ def main() -> int:
         print(f"NÃO EXECUTÁVEL: nenhum motor de recálculo ({detalhe_motor})", file=sys.stderr)
         return 4
     print(f"Motor: {motor} ({detalhe_motor})")
-
-    data = dt.datetime.now().isoformat(timespec="seconds")
-    commit = git("rev-parse", "HEAD")
-    ramo = git("rev-parse", "--abbrev-ref", "HEAD")
-    sujo = bool(git("status", "--porcelain", "--untracked-files=no"))
     h_antes = sha256(XLSX)
 
     with tempfile.TemporaryDirectory(prefix="dds_rel_escada_", ignore_cleanup_errors=True) as t:
@@ -480,6 +513,19 @@ def main() -> int:
     if sha256(XLSX) != h_antes:
         print("ERRO: a V4.2 de referência mudou durante a execução; relatório não gravado", file=sys.stderr)
         return 1
+    return _escrever(a, saida, caso, pior_caso, data, commit, ramo, sujo, [
+        f"- Planilha: `{XLSX.relative_to(RAIZ).as_posix()}` (SHA-256 antes `{h_antes}`; depois igual: só uma cópia "
+        "temporária foi recalculada). O caso é lido com o leitor da V4.1 (`caso_da_planilha_v41`, `passo1=False`), porque a "
+        "V4.2 contém todos os nomes da V4.1.",
+        f"- Motor de recálculo da cópia: {motor} ({detalhe_motor}); {resumo_rec['total_formulas']} fórmulas, "
+        f"{resumo_rec['total_errors']} erros, {n(t_rec, 1)} s",
+        f"- Pneu: `{TIR.relative_to(RAIZ).as_posix()}` (SHA-256 `{sha256(TIR)}`), em ISO_TYDEX (EDR-039)"])
+
+
+def _escrever(a, saida: Path, caso, pior_caso: str, data: str, commit: str, ramo: str, sujo: bool,
+              linhas_origem: list[str]) -> int:
+    """Rodadas (uma por R), montagem do Markdown e gravação. linhas_origem: as linhas da seção 1 sobre a fonte do caso."""
+    fonte = "o da V4.4 capturado" if a.sem_v42 else "planilha V4.2, caso lido por nomes"
 
     # --- rodadas: cada uma tem o seu R, a sua origem e o seu caso ---
     rodadas = []   # (nome, caso, texto_raio, obs_raio, aviso_raio)
@@ -502,7 +548,7 @@ def main() -> int:
         rodadas.append(("R informado", replace(caso, raio_m=a.raio), texto_raio, obs_raio,
                         None if r_planilha is not None else AVISO_R_VAZIO))
     elif caso.raio_m is not None:
-        rodadas.append(("R da planilha", caso, f"R = {n(caso.raio_m, 3)} m (origem: planilha V4.2, caso lido por nomes)",
+        rodadas.append(("R da planilha", caso, f"R = {n(caso.raio_m, 3)} m (origem: {fonte})",
                         "R lido da planilha.", None))
     else:
         print("RECUSADO (código 3): o caso da planilha não tem raio R (\"a confirmar\"); informe --raio R "
@@ -523,12 +569,16 @@ def main() -> int:
     w(" | ".join(f"R = {n(r[1].raio_m, 3)} m ({r[0]})" for r in rodadas)
       + " (a origem de cada R está na rodada correspondente)")
     w("")
-    w("# Incremento 6: MMM em raio fixo e escada de hipóteses" + (" (caso sintético, Task 15)" if a.caso_sintetico else ""))
+    titulo = ("# Incremento 9: escada da V5.0, sem a linha da V4.2" if a.sem_v42
+              else "# Incremento 6: MMM em raio fixo e escada de hipóteses")
+    w(titulo + (" (caso sintético, Task 15)" if a.caso_sintetico else ""))
     w("")
     w("Gerado por `tools/relatorio_escada.py`. Não edite à mão: rode o script de novo (`--sobrescrever`).")
     w("")
     if a.caso_sintetico:
-        w("**CASO SINTÉTICO (Task 15, EDR-065 item 3).** O caso é o da planilha V4.2 mais os valores da tabela abaixo, "
+        w("**CASO SINTÉTICO (Task 15, EDR-065 item 3).** O caso é o " + ("da V4.4 capturado" if a.sem_v42 else
+                                                                         "da planilha V4.2")
+          + " mais os valores da tabela abaixo, "
           "aplicados só neste relatório; a planilha não foi alterada. **Nenhum valor da tabela é dado do carro**: todos são "
           "\"sintético (Task 15, sem fonte)\" e foram escolhidos para ligar a h2 (Ackermann) e a h9 (tração) e fazer um "
           "eixo saturar antes de 2 g, de modo que a escada tenha números e não N/A. O objetivo é dar ao usuário uma "
@@ -539,8 +589,10 @@ def main() -> int:
                          [[f"`{k}`", n(v, 3), u, "sintético (Task 15, sem fonte)", ef, pq]
                           for k, v, u, ef, pq in CASO_SINTETICO]))
         w("")
-    w(f"**Pior origem do caso: {pior_caso}. Geometria sintética** (não há hardpoints do CAD). O pneu é o `.tir` provisório "
-      "do TTC (R25B); mola, MR, barra e RC são valores demonstrativos (T09/E03). **Nenhum número deste relatório é "
+    pneu = ("o `.tir` do TTC Round 6 a 12 psi (o do caso do pneu-1, EDR-075)" if a.sem_v42
+            else "o `.tir` provisório do TTC (R25B)")
+    w(f"**Pior origem do caso: {pior_caso}. Geometria sintética** (não há hardpoints do CAD). O pneu é {pneu}; "
+      "mola, MR, barra e RC são valores demonstrativos (T09/E03). **Nenhum número deste relatório é "
       "resultado do carro** nem validação física (Validation = NOT_VALIDATED, EDR-022). O raio R do skidpad é entrada "
       "\"a confirmar\" (diâmetros e bitola provisórios), e cada rodada traz o R usado e a origem dele. \"? A confirmar\" "
       "na pior origem quer dizer que pelo menos uma entrada do caso (ou o pneu) não tem origem registrada na planilha: "
@@ -557,19 +609,24 @@ def main() -> int:
     w(f"- Data: {data}")
     w(f"- Commit: `{commit}` (ramo `{ramo}`" + ("; com mudanças não commitadas em arquivos versionados" if sujo else
                                                   "; árvore sem mudanças pendentes") + ")")
-    w(f"- Planilha: `{XLSX.relative_to(RAIZ).as_posix()}` (SHA-256 antes `{h_antes}`; depois igual: só uma cópia temporária "
-      "foi recalculada). O caso é lido com o leitor da V4.1 (`caso_da_planilha_v41`, `passo1=False`), porque a V4.2 contém "
-      "todos os nomes da V4.1.")
-    w(f"- Motor de recálculo da cópia: {motor} ({detalhe_motor}); {resumo_rec['total_formulas']} fórmulas, "
-      f"{resumo_rec['total_errors']} erros, {n(t_rec, 1)} s")
-    w(f"- Pneu: `{TIR.relative_to(RAIZ).as_posix()}` (SHA-256 `{sha256(TIR)}`), em ISO_TYDEX (EDR-039)")
+    md.extend(linhas_origem)
+    if a.sem_v42:
+        w("- Sem a linha `planilha` (V4.2; A1 do plano do inc. 9): ela continua calculada como referência das linhas "
+          "desacopladas e da `planilha (acoplado, sem rotação)`, cujo `Δ contra` ainda diz `planilha`; os Δ são os "
+          "mesmos do relatório com a linha.")
     w(f"- Python {platform.python_version()}, numpy {version('numpy')}; rodadas: {len(rodadas)} (uma por R, abaixo)")
     w("")
     w("## 2. Conferência do `.tir` (passo 1)")
     w("")
-    w(f"**Conclusão: {CONCLUSAO_TIR}.**")
-    w("")
-    w(NOTA_TIR)
+    if a.sem_v42:
+        w("**Não refeita nesta rodada.** A nota do incremento 6 trata do `.tir` Hoosier R25B, que não é o deste caso. Para "
+          "o `.tir` do TTC Round 6, o estudo do K (`docs/inc9/estudo-k-tracao.md`, §3) conferiu que os coeficientes "
+          "combinados RBY* e RCY1 existem; a origem do ajuste desses coeficientes não foi conferida, e a variante "
+          "`pac2002` (hipótese 9b) continua sem validação.")
+    else:
+        w(f"**Conclusão: {CONCLUSAO_TIR}.**")
+        w("")
+        w(NOTA_TIR)
     w("")
     for linhas_r, _ in blocos:
         md += linhas_r
