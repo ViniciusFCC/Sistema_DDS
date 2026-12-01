@@ -330,3 +330,18 @@ e as perguntas P1 a P10 ficam respondidas pela recomendação de cada uma:
 Também aprovados: os SUS-1012 a SUS-1015 da seção 4 (criados na 9c); o EDR-023 na alternativa (b) e o EDR-036 na
 opção A, os dois com a criação dos IDs no incremento de cinemática do CAD do T11; a correção da C8 e os 8 nomes que saem,
 que vão ao EDR-076 quando ele for escrito na 9c. Os EDR-072, 073 e 074 passaram a APPROVED nesta data.
+
+## 8. Ajustes da revisão do PR #47 (2026-12-01)
+
+A revisão do PR achou três pontos que mudam detalhes dos blocos aprovados, sem mudar nenhuma decisão:
+
+- **B-K-TRACAO.** A parcela de rigidez agora parte da rigidez com Fx = 0, e não com κ = 0, e vai a zero junto com o Fx.
+  Os números do estudo mudaram pouco (em 1,608 g, a forma (ii) dá −0,0201 °/g, antes −0,0205), e a forma (ii) continua
+  a mais perto do Python completo. Detalhe no EDR-072.
+- **B-COERENCIA.** Setup preenchido sem resultado do modelo passa a "NÃO AVALIÁVEL: sem resultado do modelo com o
+  setup", e não mais "CONFLITO: resíduo da malha fechada". Custo preenchido sem número continua sem mudar o estado, mas o
+  motivo deixa de dizer que o custo foi avaliado. O contador por motivo do 14_DASHBOARD ganha esse motivo. Detalhe no
+  EDR-073.
+- **B-CHAVE0.** A reescrita põe parênteses sempre que o IF da chave tem operador ao lado, e não só com `*`, `/`, `^` e
+  `&`. Nenhuma das 615 fórmulas reais caía no caso errado, e a prévia gerada não mudou. A ferramenta ganhou um autoteste
+  com 14 casos e passou a recusar uma V4.4 com as chaves diferentes de 1.
