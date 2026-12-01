@@ -44,6 +44,7 @@ import tempfile
 from pathlib import Path
 
 import openpyxl
+from openpyxl.formula import Tokenizer
 from openpyxl.utils import column_index_from_string, get_column_letter
 from openpyxl.worksheet.formula import ArrayFormula
 
@@ -205,7 +206,9 @@ def main() -> None:
         chaves_ack = (ae.NOME_ENT["h2"], ac.NOME24["h2v"])
 
         def guarda_h2_h2v(f: str) -> bool:
-            """C-A21 (B28 da 24_CURVA): ISNUMBER({R}) e as chaves h2 e h2v na mesma condição AND, por regra."""
+            """C-A21 (B28 da 24_CURVA): ISNUMBER({R}) e as chaves h2 e h2v na mesma condição AND, por regra. As chaves são
+            conferidas pelo nome (tokens OPERAND/RANGE do Tokenizer; pendência T9 do inc. 8), não por substring: um nome
+            que só contém o da chave não conta."""
             i = f.find("AND(")
             while i >= 0:
                 prof = 0
@@ -214,7 +217,8 @@ def main() -> None:
                     if prof == 0:
                         break
                 cond = f[i:j + 1]
-                if f"ISNUMBER({nome_R})" in cond and all(c in cond for c in chaves_ack):
+                nomes = {t.value for t in Tokenizer("=" + cond).items if t.type == "OPERAND" and t.subtype == "RANGE"}
+                if f"ISNUMBER({nome_R})" in cond and set(chaves_ack) <= nomes:
                     return True
                 i = f.find("AND(", i + 4)
             return False
@@ -233,8 +237,10 @@ def main() -> None:
         mut = checar_leitores({x1: f"=IF(A1>0,{nome_R},0)", ("X", "A2"): f"=IF(ISBLANK({nome_R}),1,0)",
                                ("X", "A3"): f"=IF({ae.NOME16['ok']}=1,{nome_R},0)",
                                ("X", "A4"): f"=IF(AND({chaves_ack[0]}=1,{chaves_ack[1]}=1,ISNUMBER({nome_R})),{nome_R},0)",
-                               ("X", "A5"): f"=IF(AND({chaves_ack[0]}=1,ISNUMBER({nome_R})),{nome_R},0)"})
-        pega = mut[1] == [x1, ("X", "A2"), ("X", "A5")] and mut[2] == [("X", "A2")]
+                               ("X", "A5"): f"=IF(AND({chaves_ack[0]}=1,ISNUMBER({nome_R})),{nome_R},0)",
+                               ("X", "A6"): f"=IF(AND({chaves_ack[0]}=1,{chaves_ack[1]}_x=1,ISNUMBER({nome_R})),"
+                                            f"{nome_R},0)"})
+        pega = mut[1] == [x1, ("X", "A2"), ("X", "A5"), ("X", "A6")] and mut[2] == [("X", "A2")]
         leitores_ok = len(leitores) > 100 and not sem_guarda and not isblank
         # texto literal do catálogo (catalogo-v43.md) em células-chave, com os {nomes} trocados pelos nomes reais
         plano = CATALOGO.read_text(encoding="utf-8")       # o catálogo é a seção "# Catálogo das células da V4.3"

@@ -167,7 +167,7 @@ with tempfile.TemporaryDirectory(prefix="dds_wb42_") as tmp:
         t3 = wbv["03_TARGETS"]
         textos = [t3[f"O{r}"].value for r in aba_metas.LINHAS]
         po = [f.pior_origem for f in fichas]
-        espera_oraculo = [metas.texto_coerencia(f, fichas) for f in fichas]
+        espera_oraculo = [metas.texto_coerencia(f, fichas, regras="v42") for f in fichas]
         espera_indep = [f"{e} · {p}" for e, p in zip(esperado, po)]
         alav_ok = [t3[f"I{r}"].value for r in aba_metas.LINHAS] == [metas.alavanca(alvo(i)) for i in range(1, 8)]
         n_outras = [sum(1 for g in fichas if g is not f and g.papel == "META" and metas.alavanca(g.target) == metas.alavanca(f.target))
