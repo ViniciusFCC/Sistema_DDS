@@ -40,9 +40,12 @@ def _celulas_de_entrada() -> set[tuple[str, str]]:
     return celulas_de_entrada_v43()
 
 
-def celulas_com_origem(wb) -> list[tuple[str, str, str]]:
-    """(aba, célula de entrada, nome da célula de Origem) de cada entrada com Origem da planilha `wb`, ordenado pelo nome."""
-    entradas = _celulas_de_entrada()
+def celulas_com_origem(wb, entradas: set[tuple[str, str]] | None = None) -> list[tuple[str, str, str]]:
+    """(aba, célula de entrada, nome da célula de Origem) de cada entrada com Origem da planilha `wb`, ordenado pelo nome.
+    `entradas` é o conjunto de células de entrada da versão (padrão: o da V4.3 e V4.4; a V5.0 passa
+    `aba_curva.celulas_de_entrada_v50()`)."""
+    if entradas is None:
+        entradas = _celulas_de_entrada()
     saida = []
     for nome in sorted(k for k in wb.defined_names if k.startswith("org_")):
         aba, col, lin = _alvo(wb.defined_names[nome])

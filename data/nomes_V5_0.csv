@@ -1,1 +1,145 @@
 nome,aba,celula,papel,sus_id,rotulo
+ent_24_skidpad_diametro_interno_m,24_CURVA,B41,ent,,skidpad_diametro_interno_m
+ent_24_skidpad_diametro_externo_m,24_CURVA,B42,ent,,skidpad_diametro_externo_m
+ent_24_skidpad_largura_faixa_m,24_CURVA,B43,ent,,skidpad_largura_faixa_m
+ent_24_skidpad_posicao_cones,24_CURVA,B44,ent,,skidpad_posicao_cones
+ent_24_skidpad_penalidade_cone_s,24_CURVA,B45,ent,,skidpad_penalidade_cone_s
+ent_24_skidpad_tempo,24_CURVA,B46,ent,,skidpad_tempo
+ent_24_skidpad_tmax_regra,24_CURVA,B47,ent,,skidpad_tmax_regra
+ent_24_skidpad_tmax_fator,24_CURVA,B48,ent,,skidpad_tmax_fator
+ent_24_skidpad_pontos_coef_a,24_CURVA,B49,ent,,skidpad_pontos_coef_a
+ent_24_skidpad_pontos_coef_b,24_CURVA,B50,ent,,skidpad_pontos_coef_b
+ent_24_pontos_max_aceleracao,24_CURVA,B51,ent,,pontos_max_aceleracao
+ent_24_pontos_max_skidpad,24_CURVA,B52,ent,,pontos_max_skidpad
+ent_24_pontos_max_autocross,24_CURVA,B53,ent,,pontos_max_autocross
+ent_24_pontos_max_eficiencia,24_CURVA,B54,ent,,pontos_max_eficiencia
+ent_24_pontos_max_enduro,24_CURVA,B55,ent,,pontos_max_enduro
+ent_24_pontos_max_total,24_CURVA,B56,ent,,pontos_max_total
+res_24_tempo_no_skidpad_d_10_2_3_e_d_10_4_1,24_CURVA,B57,res,,Tempo no skidpad (D.10.2.3 e D.10.4.1)
+ent_03_target_001_v5,03_TARGETS,V5,ent,SUS-205,TARGET-001
+org_03_target_001_w5,03_TARGETS,W5,org,SUS-205,TARGET-001
+fte_03_target_001_x5,03_TARGETS,X5,fte,SUS-205,TARGET-001
+res_03_resultado_com_o_setup_target_001,03_TARGETS,Y5,res,SUS-205,Resultado com o setup TARGET-001
+res_03_residuo_da_malha_fechada_target_001,03_TARGETS,Z5,res,SUS-205,Resíduo da malha fechada (resultado − target) TARGET-001
+res_03_custo_do_comportamento_target_001,03_TARGETS,AA5,res,SUS-205,Custo do comportamento (m/s²) TARGET-001
+res_03_efeito_dt_s_target_001,03_TARGETS,AB5,res,SUS-205,Efeito no objetivo: Δt do skidpad (s) TARGET-001
+res_03_efeito_dt_pct_target_001,03_TARGETS,AC5,res,SUS-205,Efeito no objetivo: Δt do skidpad (%) TARGET-001
+ent_03_target_001_ad5,03_TARGETS,AD5,ent,SUS-205,TARGET-001
+ent_03_target_001_ae5,03_TARGETS,AE5,ent,SUS-205,TARGET-001
+res_03_tolerancia_numerica_target_001,03_TARGETS,AF5,res,SUS-205,Tolerância numérica do resíduo TARGET-001
+res_03_resultado_utilizavel_target_001,03_TARGETS,AG5,res,SUS-205,Resultado utilizável (G5) TARGET-001
+res_03_desfecho_da_malha_target_001,03_TARGETS,AH5,res,SUS-205,Desfecho da malha fechada (G5) TARGET-001
+ent_03_target_002_v6,03_TARGETS,V6,ent,SUS-205,TARGET-002
+org_03_target_002_w6,03_TARGETS,W6,org,SUS-205,TARGET-002
+fte_03_target_002_x6,03_TARGETS,X6,fte,SUS-205,TARGET-002
+res_03_resultado_com_o_setup_target_002,03_TARGETS,Y6,res,SUS-205,Resultado com o setup TARGET-002
+res_03_residuo_da_malha_fechada_target_002,03_TARGETS,Z6,res,SUS-205,Resíduo da malha fechada (resultado − target) TARGET-002
+res_03_custo_do_comportamento_target_002,03_TARGETS,AA6,res,SUS-205,Custo do comportamento (m/s²) TARGET-002
+res_03_efeito_dt_s_target_002,03_TARGETS,AB6,res,SUS-205,Efeito no objetivo: Δt do skidpad (s) TARGET-002
+res_03_efeito_dt_pct_target_002,03_TARGETS,AC6,res,SUS-205,Efeito no objetivo: Δt do skidpad (%) TARGET-002
+ent_03_target_002_ad6,03_TARGETS,AD6,ent,SUS-205,TARGET-002
+ent_03_target_002_ae6,03_TARGETS,AE6,ent,SUS-205,TARGET-002
+res_03_tolerancia_numerica_target_002,03_TARGETS,AF6,res,SUS-205,Tolerância numérica do resíduo TARGET-002
+res_03_resultado_utilizavel_target_002,03_TARGETS,AG6,res,SUS-205,Resultado utilizável (G5) TARGET-002
+res_03_desfecho_da_malha_target_002,03_TARGETS,AH6,res,SUS-205,Desfecho da malha fechada (G5) TARGET-002
+ent_03_target_003_v7,03_TARGETS,V7,ent,SUS-208,TARGET-003
+org_03_target_003_w7,03_TARGETS,W7,org,SUS-208,TARGET-003
+fte_03_target_003_x7,03_TARGETS,X7,fte,SUS-208,TARGET-003
+res_03_resultado_com_o_setup_target_003,03_TARGETS,Y7,res,SUS-208,Resultado com o setup TARGET-003
+res_03_residuo_da_malha_fechada_target_003,03_TARGETS,Z7,res,SUS-208,Resíduo da malha fechada (resultado − target) TARGET-003
+res_03_custo_do_comportamento_target_003,03_TARGETS,AA7,res,SUS-208,Custo do comportamento (m/s²) TARGET-003
+res_03_efeito_dt_s_target_003,03_TARGETS,AB7,res,SUS-208,Efeito no objetivo: Δt do skidpad (s) TARGET-003
+res_03_efeito_dt_pct_target_003,03_TARGETS,AC7,res,SUS-208,Efeito no objetivo: Δt do skidpad (%) TARGET-003
+ent_03_target_003_ad7,03_TARGETS,AD7,ent,SUS-208,TARGET-003
+ent_03_target_003_ae7,03_TARGETS,AE7,ent,SUS-208,TARGET-003
+res_03_tolerancia_numerica_target_003,03_TARGETS,AF7,res,SUS-208,Tolerância numérica do resíduo TARGET-003
+res_03_resultado_utilizavel_target_003,03_TARGETS,AG7,res,SUS-208,Resultado utilizável (G5) TARGET-003
+res_03_desfecho_da_malha_target_003,03_TARGETS,AH7,res,SUS-208,Desfecho da malha fechada (G5) TARGET-003
+ent_03_target_004_v8,03_TARGETS,V8,ent,SUS-301,TARGET-004
+org_03_target_004_w8,03_TARGETS,W8,org,SUS-301,TARGET-004
+fte_03_target_004_x8,03_TARGETS,X8,fte,SUS-301,TARGET-004
+res_03_resultado_com_o_setup_target_004,03_TARGETS,Y8,res,SUS-301,Resultado com o setup TARGET-004
+res_03_residuo_da_malha_fechada_target_004,03_TARGETS,Z8,res,SUS-301,Resíduo da malha fechada (resultado − target) TARGET-004
+res_03_custo_do_comportamento_target_004,03_TARGETS,AA8,res,SUS-301,Custo do comportamento (m/s²) TARGET-004
+res_03_efeito_dt_s_target_004,03_TARGETS,AB8,res,SUS-301,Efeito no objetivo: Δt do skidpad (s) TARGET-004
+res_03_efeito_dt_pct_target_004,03_TARGETS,AC8,res,SUS-301,Efeito no objetivo: Δt do skidpad (%) TARGET-004
+ent_03_target_004_ad8,03_TARGETS,AD8,ent,SUS-301,TARGET-004
+ent_03_target_004_ae8,03_TARGETS,AE8,ent,SUS-301,TARGET-004
+res_03_tolerancia_numerica_target_004,03_TARGETS,AF8,res,SUS-301,Tolerância numérica do resíduo TARGET-004
+res_03_resultado_utilizavel_target_004,03_TARGETS,AG8,res,SUS-301,Resultado utilizável (G5) TARGET-004
+res_03_desfecho_da_malha_target_004,03_TARGETS,AH8,res,SUS-301,Desfecho da malha fechada (G5) TARGET-004
+ent_03_target_005_v9,03_TARGETS,V9,ent,SUS-302,TARGET-005
+org_03_target_005_w9,03_TARGETS,W9,org,SUS-302,TARGET-005
+fte_03_target_005_x9,03_TARGETS,X9,fte,SUS-302,TARGET-005
+res_03_resultado_com_o_setup_target_005,03_TARGETS,Y9,res,SUS-302,Resultado com o setup TARGET-005
+res_03_residuo_da_malha_fechada_target_005,03_TARGETS,Z9,res,SUS-302,Resíduo da malha fechada (resultado − target) TARGET-005
+res_03_custo_do_comportamento_target_005,03_TARGETS,AA9,res,SUS-302,Custo do comportamento (m/s²) TARGET-005
+res_03_efeito_dt_s_target_005,03_TARGETS,AB9,res,SUS-302,Efeito no objetivo: Δt do skidpad (s) TARGET-005
+res_03_efeito_dt_pct_target_005,03_TARGETS,AC9,res,SUS-302,Efeito no objetivo: Δt do skidpad (%) TARGET-005
+ent_03_target_005_ad9,03_TARGETS,AD9,ent,SUS-302,TARGET-005
+ent_03_target_005_ae9,03_TARGETS,AE9,ent,SUS-302,TARGET-005
+res_03_tolerancia_numerica_target_005,03_TARGETS,AF9,res,SUS-302,Tolerância numérica do resíduo TARGET-005
+res_03_resultado_utilizavel_target_005,03_TARGETS,AG9,res,SUS-302,Resultado utilizável (G5) TARGET-005
+res_03_desfecho_da_malha_target_005,03_TARGETS,AH9,res,SUS-302,Desfecho da malha fechada (G5) TARGET-005
+ent_03_target_006_v10,03_TARGETS,V10,ent,SUS-1001,TARGET-006
+org_03_target_006_w10,03_TARGETS,W10,org,SUS-1001,TARGET-006
+fte_03_target_006_x10,03_TARGETS,X10,fte,SUS-1001,TARGET-006
+res_03_resultado_com_o_setup_target_006,03_TARGETS,Y10,res,SUS-1001,Resultado com o setup TARGET-006
+res_03_residuo_da_malha_fechada_target_006,03_TARGETS,Z10,res,SUS-1001,Resíduo da malha fechada (resultado − target) TARGET-006
+res_03_custo_do_comportamento_target_006,03_TARGETS,AA10,res,SUS-1001,Custo do comportamento (m/s²) TARGET-006
+res_03_efeito_dt_s_target_006,03_TARGETS,AB10,res,SUS-1001,Efeito no objetivo: Δt do skidpad (s) TARGET-006
+res_03_efeito_dt_pct_target_006,03_TARGETS,AC10,res,SUS-1001,Efeito no objetivo: Δt do skidpad (%) TARGET-006
+ent_03_target_006_ad10,03_TARGETS,AD10,ent,SUS-1001,TARGET-006
+ent_03_target_006_ae10,03_TARGETS,AE10,ent,SUS-1001,TARGET-006
+res_03_tolerancia_numerica_target_006,03_TARGETS,AF10,res,SUS-1001,Tolerância numérica do resíduo TARGET-006
+res_03_resultado_utilizavel_target_006,03_TARGETS,AG10,res,SUS-1001,Resultado utilizável (G5) TARGET-006
+res_03_desfecho_da_malha_target_006,03_TARGETS,AH10,res,SUS-1001,Desfecho da malha fechada (G5) TARGET-006
+ent_03_target_007_v11,03_TARGETS,V11,ent,SUS-1004,TARGET-007
+org_03_target_007_w11,03_TARGETS,W11,org,SUS-1004,TARGET-007
+fte_03_target_007_x11,03_TARGETS,X11,fte,SUS-1004,TARGET-007
+res_03_resultado_com_o_setup_target_007,03_TARGETS,Y11,res,SUS-1004,Resultado com o setup TARGET-007
+res_03_residuo_da_malha_fechada_target_007,03_TARGETS,Z11,res,SUS-1004,Resíduo da malha fechada (resultado − target) TARGET-007
+res_03_custo_do_comportamento_target_007,03_TARGETS,AA11,res,SUS-1004,Custo do comportamento (m/s²) TARGET-007
+res_03_efeito_dt_s_target_007,03_TARGETS,AB11,res,SUS-1004,Efeito no objetivo: Δt do skidpad (s) TARGET-007
+res_03_efeito_dt_pct_target_007,03_TARGETS,AC11,res,SUS-1004,Efeito no objetivo: Δt do skidpad (%) TARGET-007
+ent_03_target_007_ad11,03_TARGETS,AD11,ent,SUS-1004,TARGET-007
+ent_03_target_007_ae11,03_TARGETS,AE11,ent,SUS-1004,TARGET-007
+res_03_tolerancia_numerica_target_007,03_TARGETS,AF11,res,SUS-1004,Tolerância numérica do resíduo TARGET-007
+res_03_resultado_utilizavel_target_007,03_TARGETS,AG11,res,SUS-1004,Resultado utilizável (G5) TARGET-007
+res_03_desfecho_da_malha_target_007,03_TARGETS,AH11,res,SUS-1004,Desfecho da malha fechada (G5) TARGET-007
+res_14_fichas_coerente_b53,14_DASHBOARD,B53,res,,Fichas: COERENTE
+res_14_fichas_compromisso_declarado_b54,14_DASHBOARD,B54,res,,Fichas: COMPROMISSO DECLARADO
+res_14_fichas_nao_avaliavel_meta_sem_valor_ou_p_b55,14_DASHBOARD,B55,res,,Fichas: NÃO AVALIÁVEL: meta sem valor ou papel (TBD)
+res_14_fichas_nao_avaliavel_sem_valor_real_do_s_b56,14_DASHBOARD,B56,res,,Fichas: NÃO AVALIÁVEL: sem valor real do setup
+res_14_fichas_nao_avaliavel_sem_resultado_do_mo_b57,14_DASHBOARD,B57,res,,Fichas: NÃO AVALIÁVEL: sem resultado do modelo com o setup
+res_14_fichas_conflito_residuo_da_malha_fechada_b58,14_DASHBOARD,B58,res,,Fichas: CONFLITO: resíduo da malha fechada
+res_14_fichas_conflito_custo_sem_justificativa_b59,14_DASHBOARD,B59,res,,Fichas: CONFLITO: custo sem justificativa
+res_14_fichas_conflito_tolerancia_de_projeto_se_b60,14_DASHBOARD,B60,res,,Fichas: CONFLITO: tolerância de projeto sem EDR
+res_14_fichas_conflito_tolerancia_de_projeto_in_b61,14_DASHBOARD,B61,res,,Fichas: CONFLITO: tolerância de projeto inválida
+res_14_fichas_conflito_compromisso_sem_edr_b62,14_DASHBOARD,B62,res,,Fichas: CONFLITO: compromisso sem EDR
+res_14_fichas_outros_motivos_vocabulario_sobred_b63,14_DASHBOARD,B63,res,,"Fichas: outros motivos (vocabulário, sobredeterminação)"
+res_14_fichas_total_b64,14_DASHBOARD,B64,res,,Fichas: total
+ent_24_tmin_da_prova_menor_tempo_corrigido,24_CURVA,B60,ent,,Tmin da prova (menor tempo corrigido entre as equipes)
+org_24_tmin_da_prova_menor_tempo_corrigido,24_CURVA,E60,org,,Tmin da prova (menor tempo corrigido entre as equipes)
+fte_24_tmin_da_prova_menor_tempo_corrigido,24_CURVA,F60,fte,,Tmin da prova (menor tempo corrigido entre as equipes)
+res_24_tmax_fator_tmin,24_CURVA,B61,res,,Tmax = fator × Tmin
+res_24_pontos_do_skidpad_no_acerto_atual,24_CURVA,B62,res,,Pontos do skidpad no acerto atual (um sentido da curva)
+res_24_pontos_do_skidpad_no_acerto_neutro,24_CURVA,B63,res,,Pontos do skidpad no acerto neutro (um sentido da curva)
+res_24_delta_pontos_atual_neutro,24_CURVA,B64,res,,Δ pontos (atual − neutro)
+res_14_origens_o0_b67,14_DASHBOARD,B67,res,,Entradas na Origem 1 da lista
+res_14_origens_o1_b68,14_DASHBOARD,B68,res,,Entradas na Origem 2 da lista
+res_14_origens_o2_b69,14_DASHBOARD,B69,res,,Entradas na Origem 3 da lista
+res_14_origens_o3_b70,14_DASHBOARD,B70,res,,Entradas na Origem 4 da lista
+res_14_origens_o4_b71,14_DASHBOARD,B71,res,,Entradas na Origem 5 da lista
+res_14_origens_o5_b72,14_DASHBOARD,B72,res,,Entradas na Origem 6 da lista
+res_14_origens_vazia_b73,14_DASHBOARD,B73,res,,Entradas sem Origem
+res_14_origens_fora_b74,14_DASHBOARD,B74,res,,Entradas com Origem fora da lista
+res_14_origens_total_b75,14_DASHBOARD,B75,res,,Total de entradas com Origem
+res_14_origens_pct_t11_b76,14_DASHBOARD,B76,res,,Entradas já em Dado do T11 (%)
+res_14_origens_pmax_aceleracao_b79,14_DASHBOARD,B79,res,,Pontos máximos: Aceleração
+res_14_origens_pmax_skidpad_b80,14_DASHBOARD,B80,res,,Pontos máximos: Skidpad
+res_14_origens_pmax_autocross_b81,14_DASHBOARD,B81,res,,Pontos máximos: Autocross
+res_14_origens_pmax_eficiencia_b82,14_DASHBOARD,B82,res,,Pontos máximos: Eficiência
+res_14_origens_pmax_enduro_b83,14_DASHBOARD,B83,res,,Pontos máximos: Enduro
+res_14_origens_pmax_total_b84,14_DASHBOARD,B84,res,,Pontos máximos: Total
+res_14_origens_pmax_pct_skidpad_b85,14_DASHBOARD,B85,res,,Skidpad: parte dos pontos máximos (%)

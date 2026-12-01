@@ -97,6 +97,11 @@ MOTIVO_COERENTE_V50 = "regras avaliadas: vocabulário, sobredeterminação, malh
 # número (o N/A da 20_EQ_TROCA) não muda o estado (TC-COE-002), mas o motivo não pode dizer que o custo foi avaliado.
 MOTIVO_SEM_RESULTADO = "sem resultado do modelo com o setup"
 MOTIVO_COERENTE_SEM_CUSTO = "regras avaliadas: vocabulário, sobredeterminação e malha fechada; custo sem número"
+# Tolerância de projeto por ficha (P3 do passo do usuário, 2026-12-01; EDR-073): opcional, vazia por padrão. Quando o
+# resíduo passa da tolerância numérica, mas cabe na de projeto, a ficha só é COERENTE se a tolerância cita um EDR.
+MOTIVO_TOL_SEM_EDR = "tolerância de projeto sem EDR"
+MOTIVO_TOL_INVALIDA = "tolerância de projeto inválida"
+SUFIXO_TOL_PROJETO = "; resíduo dentro da tolerância de projeto {edr}"
 # Tolerância do resíduo por target, na unidade da grandeza: resolução numérica medida em 2026-11-30 por refinamento
 # (tools/tolerancia_residuo.py; docs/inc9/tolerancia-residuo.md; spec C6, método do EDR-056). TARGET-003 (λ_f): fórmula
 # fechada, variação 0, fica o piso de 1e-9. TARGET-006 (K, °/g): variação de até 3,5e-11 °/g com os passos ÷2 e ÷4, fica o
@@ -192,6 +197,8 @@ class Ficha:
     valor_setup: object = None           # valor real do setup (mola de catálogo, barra disponível); None = vazio
     resultado_com_setup: object = None   # a grandeza que o modelo direto dá com o valor real do setup
     custo_ms2: object = None             # custo do comportamento (20_EQ_TROCA) [m/s²]; > 0 pede EDR
+    tol_projeto: object = None           # tolerância de projeto do resíduo (opcional; P3); None = vazia
+    edr_tol: object = None               # EDR que justifica a tolerância de projeto (EDR-ddd)
 
 
 def campo_valido(campo: str, valor) -> bool:
@@ -270,15 +277,26 @@ def _resultado_utilizavel(f: Ficha) -> bool:
             and not valor_tbd(f.resultado_com_setup) and not f.resultado_com_setup.strip().startswith("N/A"))
 
 
-def _malha_fechada_ok(f: Ficha, tol) -> bool:
-    """O resultado com o setup bate com o target? Número: |resíduo| <= tol da ficha. Target de texto (o veredito, por
-    exemplo): o resultado é o mesmo texto, exato (espaços nas pontas ignorados). Sem resultado utilizável: não bate."""
+def _malha(f: Ficha, tol) -> str:
+    """Desfecho da malha fechada: "ok" (dentro da tolerância numérica), "ok_projeto" (fora da numérica, dentro da de projeto
+    com EDR), "tol_sem_edr", "tol_invalida", ou "fora". Número: |resíduo| <= tol da ficha. Target de texto (o veredito, por
+    exemplo): o resultado é o mesmo texto, exato (espaços nas pontas ignorados). Sem resultado utilizável: "fora".
+    Tolerância de projeto (P3): vazia ou TBD é como não ter; número >= 0 vale; qualquer outra coisa é "tol_invalida"."""
     r = residuo(f)
     if r is not None:
-        return abs(r) <= _tol_da_ficha(f, tol)
+        if abs(r) <= _tol_da_ficha(f, tol):
+            return "ok"
+        if valor_tbd(f.tol_projeto):
+            return "fora"
+        tp = _numero(f.tol_projeto)
+        if tp is None or tp < 0.0:
+            return "tol_invalida"
+        if abs(r) <= tp:
+            return "ok_projeto" if edr_no_formato(f.edr_tol) else "tol_sem_edr"
+        return "fora"
     if isinstance(f.valor, str) and isinstance(f.resultado_com_setup, str):
-        return f.valor.strip(" ") == f.resultado_com_setup.strip(" ")
-    return False
+        return "ok" if f.valor.strip(" ") == f.resultado_com_setup.strip(" ") else "fora"
+    return "fora"
 
 
 def estado_coerencia(f: Ficha, fichas: list[Ficha], *, tol=None, regras: str = "v50") -> tuple[str, str]:
@@ -290,7 +308,9 @@ def estado_coerencia(f: Ficha, fichas: list[Ficha], *, tol=None, regras: str = "
     - sem valor real do setup -> NÃO AVALIÁVEL (MOTIVO_SEM_SETUP);
     - resultado com o setup fora da tolerância (`tol`; padrão TOL_RESIDUO) -> CONFLITO (MOTIVO_RESIDUO);
     - custo > 0 sem EDR no formato -> CONFLITO (MOTIVO_CUSTO); custo > 0 com EDR -> COMPROMISSO DECLARADO.
-    Setup preenchido sem resultado utilizável do modelo -> NÃO AVALIÁVEL (MOTIVO_SEM_RESULTADO), antes do resíduo. Custo
+    Setup preenchido sem resultado utilizável do modelo -> NÃO AVALIÁVEL (MOTIVO_SEM_RESULTADO), antes do resíduo. Resíduo
+    fora da tolerância numérica e dentro da de projeto (opcional, P3): COERENTE com o EDR da tolerância no motivo, ou
+    CONFLITO (MOTIVO_TOL_SEM_EDR sem EDR; MOTIVO_TOL_INVALIDA com a tolerância não numérica ou negativa). Custo
     vazio, ≤ 0 ou não numérico não muda o estado; o não numérico (e preenchido) troca o motivo do COERENTE por
     MOTIVO_COERENTE_SEM_CUSTO. Depois disso valem o compromisso e o COERENTE da V4.2, com o
     motivo MOTIVO_COERENTE_V50.
@@ -309,16 +329,22 @@ def estado_coerencia(f: Ficha, fichas: list[Ficha], *, tol=None, regras: str = "
             return "NÃO AVALIÁVEL", MOTIVO_SEM_SETUP
         if not _resultado_utilizavel(f):
             return "NÃO AVALIÁVEL", MOTIVO_SEM_RESULTADO
-        if not _malha_fechada_ok(f, TOL_RESIDUO if tol is None else tol):
+        malha = _malha(f, TOL_RESIDUO if tol is None else tol)
+        if malha == "fora":
             return "CONFLITO", MOTIVO_RESIDUO
+        if malha == "tol_sem_edr":
+            return "CONFLITO", MOTIVO_TOL_SEM_EDR
+        if malha == "tol_invalida":
+            return "CONFLITO", MOTIVO_TOL_INVALIDA
+        sufixo = SUFIXO_TOL_PROJETO.format(edr=f.edr_tol) if malha == "ok_projeto" else ""
         custo = _numero(f.custo_ms2)
         if custo is not None and custo > 0.0:
             return ("COMPROMISSO DECLARADO", "") if edr_no_formato(f.edr) else ("CONFLITO", MOTIVO_CUSTO)
         if custo is None and not valor_tbd(f.custo_ms2) and not compromisso_preenchido(f.compromisso):
-            return "COERENTE", MOTIVO_COERENTE_SEM_CUSTO
+            return "COERENTE", MOTIVO_COERENTE_SEM_CUSTO + sufixo
     if compromisso_preenchido(f.compromisso):
         return ("COMPROMISSO DECLARADO", "") if edr_no_formato(f.edr) else ("CONFLITO", MOTIVO_SEM_EDR)
-    return "COERENTE", MOTIVO_COERENTE if regras == "v42" else MOTIVO_COERENTE_V50
+    return "COERENTE", MOTIVO_COERENTE if regras == "v42" else MOTIVO_COERENTE_V50 + sufixo
 
 
 def _texto_estado(estado: str, motivo: str) -> str:
@@ -376,3 +402,30 @@ def efeito_objetivo_s(R_m, ay_atual_ms2, ay_neutro_ms2) -> tuple[float | None, f
         return None, None
     t1, t0 = 2.0 * math.pi * math.sqrt(R / a1), 2.0 * math.pi * math.sqrt(R / a0)
     return t1 - t0, 100.0 * (t1 - t0) / t0
+
+
+# Pontos do skidpad (P4 do passo do usuário; EDR-074): FSAE Rules 2027 V1.0, D.10.4.1 (p. 139). O efeito em pontos só
+# existe com o Tmin da prova, que a planilha não tem (entrada "a confirmar", vazia): sem ele, (None, None).
+def pontos_skidpad(t_s, t_min_s, *, a: float, b: float, fator_tmax: float) -> float | None:
+    """Pontos do skidpad: Score = a·[(Tmax/T)² − 1]/[(Tmax/Tmin)² − 1] + b para T < Tmax (Tmax = fator_tmax·Tmin), e b
+    de T >= Tmax em diante. None com T ou Tmin inválido (vazio, texto, bool, não finito ou <= 0)."""
+    T, Tmin = _numero(t_s), _numero(t_min_s)
+    if T is None or Tmin is None or T <= 0.0 or Tmin <= 0.0:
+        return None
+    Tmax = fator_tmax * Tmin
+    if T >= Tmax:
+        return b
+    return a * ((Tmax / T) ** 2 - 1.0) / ((Tmax / Tmin) ** 2 - 1.0) + b
+
+
+def efeito_pontos(R_m, ay_atual_ms2, ay_neutro_ms2, t_min_s, *, a: float, b: float, fator_tmax: float):
+    """(pontos no acerto atual, pontos no neutro, atual − neutro) com t = 2π·√(R/a_y); (None, None, None) sem R, a_y ou
+    Tmin utilizável (mesmas regras de `efeito_objetivo_s`). Um sentido da curva, não a média dos dois da prova."""
+    R, a1, a0 = _numero(R_m), _numero(ay_atual_ms2), _numero(ay_neutro_ms2)
+    if R is None or a1 is None or a0 is None or R <= 0.0 or a1 <= 0.0 or a0 <= 0.0:
+        return None, None, None
+    p1 = pontos_skidpad(2.0 * math.pi * math.sqrt(R / a1), t_min_s, a=a, b=b, fator_tmax=fator_tmax)
+    p0 = pontos_skidpad(2.0 * math.pi * math.sqrt(R / a0), t_min_s, a=a, b=b, fator_tmax=fator_tmax)
+    if p1 is None or p0 is None:
+        return None, None, None
+    return p1, p0, p1 - p0

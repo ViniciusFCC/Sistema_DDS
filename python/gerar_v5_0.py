@@ -31,6 +31,8 @@ from typing import Callable
 import openpyxl
 from openpyxl.workbook.defined_name import DefinedName
 
+import aba_curva
+import aba_metas
 import chave0_v50 as c0
 import nomes_v5_0
 from nomes_v4_0 import escrever_tabela, ler_tabela
@@ -95,6 +97,20 @@ def _recusar(caminho_v44: Path, saida: Path) -> None:
 MOTIVO_CHAVE0 = "B-CHAVE0: forma única do Ackermann e do Fx exigido (a da V4.3); a chave sai"
 
 
+def _tirar_validacoes(ws, celulas: set[str]) -> None:
+    """Tira `celulas` das validações de dados da aba (a lista 0/1 das chaves e a lista das Origens de B9, B10, E9 e E10); a
+    validação que ficar sem célula sai."""
+    from openpyxl.worksheet.cell_range import MultiCellRange
+    mantidas = []
+    for dv in ws.data_validations.dataValidation:
+        resto = [str(r) for r in dv.sqref.ranges if not (r.min_col == r.max_col and r.min_row == r.max_row
+                                                           and r.coord in celulas)]
+        if resto:
+            dv.sqref = MultiCellRange(" ".join(resto))
+            mantidas.append(dv)
+    ws.data_validations.dataValidation = mantidas
+
+
 def bloco_chave0(wb) -> list[dict]:
     """Retira as chaves h2v e h9v (24_CURVA B9 e B10): reescreve toda fórmula que as lê para a forma única, esvazia as
     linhas 9 a 12 da 24_CURVA (A a F), tira a chave da B37 e troca o IF das chaves da B48 do 14_DASHBOARD por um texto.
@@ -138,6 +154,7 @@ def bloco_chave0(wb) -> list[dict]:
     a48 = wb["14_DASHBOARD"]["A48"]
     cat.append(_item("14_DASHBOARD", "A48", a48.value, c0.ROTULO_A48, "B-CHAVE0", MOTIVO_CHAVE0 + " (rótulo)"))
     a48.value = c0.ROTULO_A48
+    _tirar_validacoes(ws24, {"B9", "B10", "E9", "E10"})
     for nome in c0.NOMES_REMOVIDOS:
         if nome not in wb.defined_names:
             raise ValueError(f"nome a remover não existe: {nome}")
@@ -206,7 +223,13 @@ def bloco_textos(wb) -> list[dict]:
 BLOCOS: tuple[Bloco, ...] = (
     Bloco("B-CHAVE0", "estrutura", bloco_chave0),
     Bloco("B-TEXTOS", "estrutura", bloco_textos),
+    Bloco("B-REGULAMENTO", "fisica", aba_curva.bloco_regulamento_v50),
+    Bloco("B-COERENCIA", "fisica", aba_metas.bloco_coerencia_v50),
+    Bloco("B-ORIGENS", "fisica", aba_curva.bloco_origens_v50),      # por último: lê os nomes org_* que os outros criam
 )
+nomes_v5_0.acrescentar(aba_curva.nomes_regulamento_v50())
+nomes_v5_0.acrescentar(aba_metas.nomes_coerencia_v50())
+nomes_v5_0.acrescentar(aba_curva.nomes_origens_v50())
 
 
 def registrar_bloco(bloco: Bloco) -> None:

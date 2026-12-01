@@ -482,3 +482,363 @@ def acrescentar_nomes(wb) -> None:
         existentes.add(n.nome)
         col = "".join(ch for ch in n.celula if ch.isalpha())
         wb.defined_names[n.nome] = DefinedName(n.nome, attr_text=f"'{n.aba}'!${col}${n.celula[len(col):]}")
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# V5.0 (incremento 9, parte 9c): B-REGULAMENTO. O regulamento como dado (data/regulamento.csv, EDR-074) numa tabela da
+# 24_CURVA com um nome por chave; B5 e B6 leem os diâmetros dela (P5, escolha (a): continuam entradas, com o valor do
+# regulamento como padrão). Só adição: nenhuma função acima muda.
+# ---------------------------------------------------------------------------------------------------------------------
+BLOCO_REGULAMENTO = "B-REGULAMENTO"
+LINHA_REG_TITULO = 39
+LINHA_REG_CABECALHO = 40
+LINHA_REG0 = 41
+COLUNAS_REG = ("chave", "valor", "unidade", "documento", "edicao", "regra", "pagina", "status")
+TITULOS_REG = ("Chave (data/regulamento.csv)", "Valor", "Unidade", "Documento", "Edição", "Regra", "Página", "Status")
+TITULO_REG = ("Regulamento como dado (data/regulamento.csv; EDR-074): FSAE Rules 2027 V1.0, FINAL; documentos da FSAEB "
+              "2026, PROVISÓRIOS até sair a edição 2027")
+DIAMETRO_NO_REG = {"B5": "skidpad_diametro_interno_m", "B6": "skidpad_diametro_externo_m"}
+FONTE_REG = ("data/regulamento.csv: {chave} ({documento} {edicao}, {regra}, p. {pagina}; conferido na FSAE Brasil no "
+             "inc. 9; um valor diferente digitado aqui vale no lugar do regulamento)")
+
+
+def _reg() -> dict:
+    import regulamento
+    return regulamento.ler()
+
+
+def nome_reg_v50(chave: str) -> str:
+    return f"ent_24_{chave}"
+
+
+def linha_reg_v50(chave: str) -> int:
+    return LINHA_REG0 + list(_reg()).index(chave)
+
+
+def linha_tempo_v50() -> int:
+    return LINHA_REG0 + len(_reg())
+
+
+NOME_TEMPO_V50 = "res_24_tempo_no_skidpad_d_10_2_3_e_d_10_4_1"
+
+
+def nomes_regulamento_v50() -> list[Nome]:
+    """Os nomes novos do B-REGULAMENTO: um por chave do CSV (a célula de valor, coluna B) e o da linha do tempo."""
+    out = [Nome(nome_reg_v50(k), ABA24, f"B{linha_reg_v50(k)}", "ent", "", k) for k in _reg()]
+    out.append(Nome(NOME_TEMPO_V50, ABA24, f"B{linha_tempo_v50()}", "res", "", "Tempo no skidpad (D.10.2.3 e D.10.4.1)"))
+    return out
+
+
+def bloco_regulamento_v50(wb) -> list[dict]:
+    """B-REGULAMENTO. Tabela do CSV na 24_CURVA (linhas 39 a 54), B5 e B6 lendo os diâmetros por nome, F5 e F6 citando a
+    chave, e a linha do tempo no skidpad. Os valores numéricos da V4.4 não mudam (15,25 m e 21,25 m = FSAE Rules 2027)."""
+    from catalogo_v50 import copiar_estilo, item
+    ws = wb[ABA24]
+    reg = _reg()
+    cat: list[dict] = []
+    for cel, chave in DIAMETRO_NO_REG.items():
+        antes = ws[cel].value
+        if antes != reg[chave].valor:
+            raise ValueError(f"{ABA24}!{cel}: a V4.4 tem {antes!r}, o regulamento ({chave}) tem {reg[chave].valor!r}")
+    ws[f"A{LINHA_REG_TITULO}"] = TITULO_REG
+    cat.append(item(ABA24, f"A{LINHA_REG_TITULO}", None, TITULO_REG, BLOCO_REGULAMENTO, "título da tabela"))
+    copiar_estilo(ws, "A33", f"A{LINHA_REG_TITULO}")
+    for j, t in enumerate(TITULOS_REG):
+        cel = f"{'ABCDEFGH'[j]}{LINHA_REG_CABECALHO}"
+        ws[cel] = t
+        copiar_estilo(ws, "A3" if j == 0 else "B3", cel)
+        cat.append(item(ABA24, cel, None, t, BLOCO_REGULAMENTO, "cabeçalho da tabela"))
+    for i, r in enumerate(reg.values()):
+        lin = LINHA_REG0 + i
+        for j, campo in enumerate(COLUNAS_REG):
+            cel = f"{'ABCDEFGH'[j]}{lin}"
+            v = getattr(r, campo)
+            ws[cel] = v
+            copiar_estilo(ws, "A34" if j != 1 else "B34", cel)
+            if j == 1:
+                ws[cel].number_format = "General"
+            ws[cel].alignment = Alignment(wrap_text=True, vertical="top")
+            cat.append(item(ABA24, cel, None, v, BLOCO_REGULAMENTO, f"{r.chave}: {campo}", "EDR-074"))
+    lin_t = linha_tempo_v50()
+    ws[f"A{lin_t}"] = "Tempo no skidpad (D.10.2.3 e D.10.4.1)"
+    f_t = (f'={nome_reg_v50("skidpad_tempo")}&" A planilha analisa um sentido por vez (16_EQUILIBRIO, '
+           f'Sentido da curva): a média dos dois sentidos não é calculada."')
+    ws[f"B{lin_t}"] = f_t
+    for cel, v in ((f"A{lin_t}", None), (f"B{lin_t}", None)):
+        copiar_estilo(ws, "A34", cel)
+    ws[f"B{lin_t}"].alignment = Alignment(wrap_text=True, vertical="top")
+    cat.append(item(ABA24, f"A{lin_t}", None, ws[f"A{lin_t}"].value, BLOCO_REGULAMENTO, "linha do tempo", "EDR-074"))
+    cat.append(item(ABA24, f"B{lin_t}", None, f_t, BLOCO_REGULAMENTO, "regra do tempo e o que a planilha faz", "EDR-074"))
+    for cel, chave in DIAMETRO_NO_REG.items():
+        novo = f"={nome_reg_v50(chave)}"
+        cat.append(item(ABA24, cel, ws[cel].value, novo, BLOCO_REGULAMENTO,
+                        "B5/B6 leem o regulamento (P5 a: continuam entradas, com o valor do regulamento como padrão)",
+                        "EDR-074"))
+        ws[cel] = novo
+        col_f = "F" + cel[1:]
+        antes_f = ws[col_f].value
+        novo_f = FONTE_REG.format(chave=chave, documento=reg[chave].documento, edicao=reg[chave].edicao,
+                                  regra=reg[chave].regra, pagina=reg[chave].pagina)
+        cat.append(item(ABA24, col_f, antes_f, novo_f, BLOCO_REGULAMENTO, "a fonte cita a chave, não o valor", "EDR-074"))
+        ws[col_f] = novo_f
+    for col, w in (("G", 12), ("H", 14), ("C", 12)):
+        if col not in ws.column_dimensions or ws.column_dimensions[col].width is None:
+            ws.column_dimensions[col].width = w
+    return cat
+
+
+# V5.0: efeito no objetivo em pontos (P4; EDR-074; parte do B-COERENCIA). Só com o Tmin da prova digitado (entrada "a
+# confirmar", vazia por padrão): sem ele, N/A. As constantes da fórmula vêm do bloco do regulamento, por nome.
+BLOCO_COERENCIA_PTS = "B-COERENCIA"
+ROTULOS_PTS = {
+    "titulo": "Efeito no objetivo em pontos (D.10.4.1; EDR-074): só com o Tmin da prova digitado",
+    "tmin": "Tmin da prova (menor tempo corrigido entre as equipes)",
+    "tmax": "Tmax = fator × Tmin",
+    "p_atual": "Pontos do skidpad no acerto atual (um sentido da curva)",
+    "p_neutro": "Pontos do skidpad no acerto neutro (um sentido da curva)",
+    "dp": "Δ pontos (atual − neutro)",
+}
+NOME_PTS = {
+    "tmin": "ent_24_tmin_da_prova_menor_tempo_corrigido",
+    "org_tmin": "org_24_tmin_da_prova_menor_tempo_corrigido",
+    "fte_tmin": "fte_24_tmin_da_prova_menor_tempo_corrigido",
+    "tmax": "res_24_tmax_fator_tmin",
+    "p_atual": "res_24_pontos_do_skidpad_no_acerto_atual",
+    "p_neutro": "res_24_pontos_do_skidpad_no_acerto_neutro",
+    "dp": "res_24_delta_pontos_atual_neutro",
+}
+
+
+def linha_pts_v50(chave: str) -> int:
+    base = linha_tempo_v50() + 2
+    return base + ("titulo", "tmin", "tmax", "p_atual", "p_neutro", "dp").index(chave)
+
+
+def nomes_pontos_v50() -> list[Nome]:
+    """Nomes novos do efeito em pontos (24_CURVA): o Tmin (valor, Origem, Fonte) e os resultados."""
+    r = linha_pts_v50
+    return [Nome(NOME_PTS["tmin"], ABA24, f"B{r('tmin')}", "ent", "", ROTULOS_PTS["tmin"]),
+            Nome(NOME_PTS["org_tmin"], ABA24, f"E{r('tmin')}", "org", "", ROTULOS_PTS["tmin"]),
+            Nome(NOME_PTS["fte_tmin"], ABA24, f"F{r('tmin')}", "fte", "", ROTULOS_PTS["tmin"]),
+            Nome(NOME_PTS["tmax"], ABA24, f"B{r('tmax')}", "res", "", ROTULOS_PTS["tmax"]),
+            Nome(NOME_PTS["p_atual"], ABA24, f"B{r('p_atual')}", "res", "", ROTULOS_PTS["p_atual"]),
+            Nome(NOME_PTS["p_neutro"], ABA24, f"B{r('p_neutro')}", "res", "", ROTULOS_PTS["p_neutro"]),
+            Nome(NOME_PTS["dp"], ABA24, f"B{r('dp')}", "res", "", ROTULOS_PTS["dp"])]
+
+
+def bloco_pontos_v50(wb, mapa: dict) -> list[dict]:
+    """As linhas do efeito em pontos na 24_CURVA, logo abaixo da tabela do regulamento. `mapa` é `mapa_nomes(wb)` com os
+    nomes da V4.4 (a_y limite, a_y do neutro, R usado). Devolve itens do catálogo do B-COERENCIA."""
+    from catalogo_v50 import copiar_estilo, item, ler_por_nome
+    ws = wb[ABA24]
+    r = linha_pts_v50
+    ay1 = ler_por_nome(mapa, "16_EQUILIBRIO", "B144")
+    ay0 = ler_por_nome(mapa, "20_EQ_TROCA", f"B{ae.LINHA20['ayn']}")
+    R = ler_por_nome(mapa, ABA24, "B20")
+    tmin, fator = NOME_PTS["tmin"], nome_reg_v50("skidpad_tmax_fator")
+    a, b = nome_reg_v50("skidpad_pontos_coef_a"), nome_reg_v50("skidpad_pontos_coef_b")
+    ok_tmin = f"AND(ISNUMBER({tmin}),{tmin}>0)"
+
+    def pts(ay: str) -> str:
+        t = f"2*PI()*SQRT({R}/{ay})"
+        return (f'=IF(AND({ok_tmin},ISNUMBER({R}),ISNUMBER({ay})),IF(AND({R}>0,{ay}>0),IF({t}>={NOME_PTS["tmax"]},{b},'
+                f'{a}*(({NOME_PTS["tmax"]}/({t}))^2-1)/(({NOME_PTS["tmax"]}/{tmin})^2-1)+{b}),"N/A"),"N/A")')
+
+    cels = {
+        "titulo": (ROTULOS_PTS["titulo"], None, None, None, None),
+        "tmin": (ROTULOS_PTS["tmin"], None, "s", "EDR-074; D.10.4.1", "? A confirmar"),
+        "tmax": (ROTULOS_PTS["tmax"], f'=IF({ok_tmin},{fator}*{tmin},"N/A")', "s", "EDR-074; D.10.4.1", None),
+        "p_atual": (ROTULOS_PTS["p_atual"], pts(ay1), "pontos", "EDR-074; D.10.4.1", None),
+        "p_neutro": (ROTULOS_PTS["p_neutro"], pts(ay0), "pontos", "EDR-074; D.10.4.1", None),
+        "dp": (ROTULOS_PTS["dp"], f'=IF(AND(ISNUMBER({NOME_PTS["p_atual"]}),ISNUMBER({NOME_PTS["p_neutro"]})),'
+                                  f'{NOME_PTS["p_atual"]}-{NOME_PTS["p_neutro"]},"N/A")', "pontos", "EDR-074; D.10.4.1", None),
+    }
+    cat = []
+    for k, (rot, f, un, ref, org) in cels.items():
+        lin = r(k)
+        ws[f"A{lin}"] = rot
+        copiar_estilo(ws, "A33" if k == "titulo" else "A34", f"A{lin}")
+        cat.append(item(ABA24, f"A{lin}", None, rot, BLOCO_COERENCIA_PTS, "efeito em pontos (P4)", "EDR-074"))
+        if k == "titulo":
+            continue
+        if f is not None:
+            ws[f"B{lin}"] = f
+            cat.append(item(ABA24, f"B{lin}", None, f, BLOCO_COERENCIA_PTS, "efeito em pontos (P4)", "EDR-074"))
+        copiar_estilo(ws, "B34", f"B{lin}")
+        ws[f"B{lin}"].number_format = "0.000"
+        for col, v in (("C", un), ("D", ref), ("E", org)):
+            if v is not None:
+                ws[f"{col}{lin}"] = v
+                copiar_estilo(ws, f"{col}34", f"{col}{lin}")
+                cat.append(item(ABA24, f"{col}{lin}", None, v, BLOCO_COERENCIA_PTS, "efeito em pontos (P4)", "EDR-074"))
+        if k == "tmin":
+            fonte = ("a confirmar: a planilha não tem o Tmin da prova; digite o do ano (resultado oficial). Vazio dá N/A. "
+                     "Os coeficientes e o fator do Tmax vêm do regulamento (FSAEB pode ajustar o A, Addendum BR.2.3).")
+            ws[f"F{lin}"] = fonte
+            copiar_estilo(ws, "F34", f"F{lin}")
+            cat.append(item(ABA24, f"F{lin}", None, fonte, BLOCO_COERENCIA_PTS, "efeito em pontos (P4)", "EDR-074"))
+    return cat
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# V5.0: B-ORIGENS (EDR-074 e EDR-076; C8 e C10 da spec). No 14_DASHBOARD: o contador de entradas por Origem (oráculo:
+# `contagem_origens.contar`) e a hierarquia entre provas pelos pontos máximos do regulamento; na 00_README: o roteiro de
+# entrada dos dados do T11 (docs/v5-0/roteiro-entrada-t11.md). O contador lê, por nome, a Origem de cada entrada: uma linha
+# de apoio por entrada, ocultas, no fim do 14_DASHBOARD.
+# ---------------------------------------------------------------------------------------------------------------------
+from pathlib import Path   # noqa: E402
+
+BLOCO_ORIGENS = "B-ORIGENS"
+EDR_ORG = "EDR-074; EDR-076"
+LINHA14_ORG_TIT = 66
+N_ORIGENS_LISTA = 6
+PONTOS_MAX = (("aceleracao", "Aceleração"), ("skidpad", "Skidpad"), ("autocross", "Autocross"),
+              ("eficiencia", "Eficiência"), ("enduro", "Enduro"), ("total", "Total"))
+CHAVES14_ORG = (tuple(f"o{i}" for i in range(N_ORIGENS_LISTA)) + ("vazia", "fora", "total", "pct_t11")
+                + tuple(f"pmax_{k}" for k, _ in PONTOS_MAX) + ("pmax_pct_skidpad",))
+
+
+def _linhas14_org() -> dict[str, int]:
+    """Linha de cada resultado do bloco. A seção dos pontos máximos começa duas linhas depois do último do contador."""
+    out, lin = {}, LINHA14_ORG_TIT + 1
+    for k in CHAVES14_ORG:
+        if k == "pmax_aceleracao":
+            lin += 2                      # linha do título da seção dos pontos máximos
+        out[k] = lin
+        lin += 1
+    return out
+
+
+LINHA14_ORG = _linhas14_org()
+LINHA14_PMAX_TIT = LINHA14_ORG["pmax_aceleracao"] - 1
+LINHA14_APOIO_TIT = LINHA14_ORG["pmax_pct_skidpad"] + 2
+LINHA14_APOIO0 = LINHA14_APOIO_TIT + 1
+NOME14_ORG = {k: f"res_14_origens_{k}_b{lin}" for k, lin in LINHA14_ORG.items()}
+ROTULO14_ORG = {**{f"o{i}": f"Entradas na Origem {i + 1} da lista" for i in range(N_ORIGENS_LISTA)},
+                "vazia": "Entradas sem Origem", "fora": "Entradas com Origem fora da lista",
+                "total": "Total de entradas com Origem", "pct_t11": "Entradas já em Dado do T11 (%)",
+                **{f"pmax_{k}": f"Pontos máximos: {r}" for k, r in PONTOS_MAX},
+                "pmax_pct_skidpad": "Skidpad: parte dos pontos máximos (%)"}
+ROTEIRO = Path(__file__).resolve().parent.parent / "docs" / "v5-0" / "roteiro-entrada-t11.md"
+LINHA_README0 = 55                        # a 00_README termina na linha 53; o roteiro começa na 55
+
+
+def nomes_origens_v50() -> list[Nome]:
+    """Nomes novos do B-ORIGENS: os resultados do 14_DASHBOARD (coluna B)."""
+    return [Nome(NOME14_ORG[k], "14_DASHBOARD", f"B{lin}", "res", "", ROTULO14_ORG[k]) for k, lin in LINHA14_ORG.items()]
+
+
+def linhas_roteiro_v50(largura: int = 150) -> list[tuple[str, str]]:
+    """O roteiro em linhas de célula (texto, tipo), `tipo` "titulo" ou "corpo": o Markdown sem marcas, com os itens de lista
+    como "• " e as linhas longas quebradas em `largura` colunas (a 00_README não quebra texto: ele corre pela linha)."""
+    import re
+    import textwrap
+    out: list[tuple[str, str]] = []
+    pendente = ""
+    for bruta in ROTEIRO.read_text(encoding="utf-8").splitlines():
+        if not bruta.strip():
+            continue
+        if bruta.startswith("#"):
+            out.append((bruta.lstrip("# ").strip(), "titulo"))
+            continue
+        limpa = re.sub(r"\*\*|`", "", bruta)
+        ini = re.match(r"^(\s*)- ", limpa)
+        if ini:
+            recuo = "    " if len(ini.group(1)) >= 2 else ""
+            out.append((recuo + "• " + limpa[ini.end():].strip(), "corpo"))
+            pendente = recuo
+        elif bruta.startswith(" ") and out:
+            out[-1] = (out[-1][0] + " " + limpa.strip(), out[-1][1])      # continuação de item
+        else:
+            out.append((limpa.strip(), "corpo"))
+    linhas: list[tuple[str, str]] = []
+    for t, tipo in out:
+        pedacos = textwrap.wrap(t, width=largura, subsequent_indent="    ") or [""]
+        linhas += [(p, tipo) for p in pedacos]
+    return linhas
+
+
+def bloco_origens_v50(wb) -> list[dict]:
+    """B-ORIGENS. Escreve o contador por Origem, a hierarquia por pontos máximos e as linhas de apoio no 14_DASHBOARD, e o
+    roteiro de entrada na 00_README. Tem de rodar depois dos blocos que criam entradas com Origem (as linhas de apoio
+    leem os nomes `org_*` que existem nesse ponto)."""
+    import contagem_origens
+    from catalogo_v50 import copiar_estilo, item, mapa_nomes
+    ws = wb["14_DASHBOARD"]
+    cat: list[dict] = []
+    triplas = contagem_origens.celulas_com_origem(wb, celulas_de_entrada_v50())
+    n = len(triplas)
+    l0, l1 = LINHA14_APOIO0, LINHA14_APOIO0 + n - 1
+    apoio = f"$B${l0}:$B${l1}"
+
+    def put(cel, valor, motivo, estilo_de, fmt=None):
+        ws[cel] = valor
+        copiar_estilo(ws, estilo_de, cel)
+        if fmt:
+            ws[cel].number_format = fmt
+        cat.append(item("14_DASHBOARD", cel, None, valor, BLOCO_ORIGENS, motivo, EDR_ORG))
+
+    put(f"A{LINHA14_ORG_TIT}", "Entradas por Origem (V5.0; contador de entradas com Origem)", "contador por Origem", "A49")
+    for i in range(N_ORIGENS_LISTA):
+        lin = LINHA14_ORG[f"o{i}"]
+        put(f"A{lin}", f"=INDEX(Origens,{i + 1})", "contador por Origem", "A51")
+        put(f"B{lin}", f"=SUMPRODUCT(--EXACT({apoio},A{lin}))", "contador por Origem", "B51")
+        put(f"C{lin}", "entradas", "contador por Origem", "C51")
+        put(f"D{lin}", EDR_ORG, "contador por Origem", "D51")
+    lv, lf, lt, lp = (LINHA14_ORG[k] for k in ("vazia", "fora", "total", "pct_t11"))
+    o0, o5 = LINHA14_ORG["o0"], LINHA14_ORG["o5"]
+    for lin, rot, f, fmt in (
+            (lv, "(vazia)", f'=SUMPRODUCT(--(TRIM({apoio})=""))', None),
+            (lf, "Origem fora da lista", f"=B{lt}-SUM(B{o0}:B{lv})", None),
+            (lt, "Total de entradas com Origem", f"=ROWS({apoio})", None),
+            (lp, "Entradas já em Dado do T11 (%)", f'=IF(B{lt}>0,B{o0}/B{lt},"N/A")', "0.0%")):
+        put(f"A{lin}", rot, "contador por Origem", "A51")
+        put(f"B{lin}", f, "contador por Origem", "B51", fmt)
+        put(f"C{lin}", "-" if fmt else "entradas", "contador por Origem", "C51")
+        put(f"D{lin}", EDR_ORG, "contador por Origem", "D51")
+    put(f"A{LINHA14_PMAX_TIT}", "Pontos máximos por prova (hierarquia entre as provas; PROVISÓRIO: FSAEB 2026, Addendum "
+        "BR.2.3; data/regulamento.csv)", "hierarquia por pontos máximos", "A49")
+    for k, rot in PONTOS_MAX:
+        lin = LINHA14_ORG[f"pmax_{k}"]
+        put(f"A{lin}", rot, "hierarquia por pontos máximos", "A51")
+        put(f"B{lin}", f"={nome_reg_v50(f'pontos_max_{k}')}", "hierarquia por pontos máximos", "B51")
+        put(f"C{lin}", "pontos", "hierarquia por pontos máximos", "C51")
+        put(f"D{lin}", "EDR-074; PROVISÓRIO", "hierarquia por pontos máximos", "D51")
+    lin = LINHA14_ORG["pmax_pct_skidpad"]
+    put(f"A{lin}", "Skidpad: parte dos pontos máximos (%)", "hierarquia por pontos máximos", "A51")
+    put(f"B{lin}", f'=IF(AND(ISNUMBER({nome_reg_v50("pontos_max_total")}),{nome_reg_v50("pontos_max_total")}>0),'
+                   f'{nome_reg_v50("pontos_max_skidpad")}/{nome_reg_v50("pontos_max_total")},"N/A")',
+        "hierarquia por pontos máximos", "B51", "0.0%")
+    put(f"C{lin}", "-", "hierarquia por pontos máximos", "C51")
+    put(f"D{lin}", "EDR-074; PROVISÓRIO", "hierarquia por pontos máximos", "D51")
+    put(f"A{LINHA14_APOIO_TIT}", f"Apoio do contador: a Origem de cada entrada (uma linha por entrada, linhas {l0} a {l1}, "
+        "ocultas)", "apoio do contador", "A49")
+    for i, (aba, entrada, nome_org) in enumerate(triplas):
+        lin = l0 + i
+        put(f"A{lin}", f"{nome_org} ({aba}!{entrada})", "apoio do contador", "A51")
+        put(f"B{lin}", f'={nome_org}&""', "apoio do contador", "B51")
+        ws.row_dimensions[lin].hidden = True
+    # 00_README: o roteiro de entrada do T11
+    wr = wb["00_README"]
+    for j, (texto, tipo) in enumerate(linhas_roteiro_v50()):
+        cel = f"A{LINHA_README0 + j}"
+        if wr[cel].value is not None:
+            raise ValueError(f"00_README!{cel} já tem conteúdo: {wr[cel].value!r}")
+        wr[cel] = texto
+        copiar_estilo(wr, "A39" if tipo == "titulo" else "A41", cel)
+        wr[cel].alignment = Alignment(wrap_text=False, vertical="top")
+        cat.append(item("00_README", cel, None, texto, BLOCO_ORIGENS, "roteiro de entrada do T11 (C10)", EDR_ORG))
+    return cat
+
+
+def celulas_de_entrada_v50() -> set[tuple[str, str]]:
+    """Células de entrada da V5.0: as da V4.3 (que a V4.4 reaproveita) menos valor, Origem e Fonte das chaves h2v e h9v (B9, E9,
+    F9, B10, E10 e F10 da 24_CURVA, que saíram) mais valor real do setup, sua Origem e Fonte, a tolerância de projeto e o EDR
+    dela nas sete fichas da 03_TARGETS (V, W, X, AD, AE) e valor, Origem e Fonte do Tmin da prova (24_CURVA). CdA e Crr já
+    são entradas da V4.4 (16_EQUILIBRIO B13 e B14: correção da C8)."""
+    import aba_metas
+    base = celulas_de_entrada_v43()
+    base -= {(ABA24, f"{c}{LINHA24[k]}") for k in ("h2v", "h9v") for c in "BEF"}
+    base |= {(aba_metas.ABA03, f"{c}{r}") for r in aba_metas.LINHAS for c in ("V", "W", "X", "AD", "AE")}
+    base |= {(ABA24, f"{c}{linha_pts_v50('tmin')}") for c in "BEF"}
+    return base

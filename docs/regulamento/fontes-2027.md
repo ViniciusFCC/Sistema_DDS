@@ -49,6 +49,9 @@ Toda chave de `data/regulamento.csv` aparece nesta tabela, e só elas (TC-REG-00
 | `skidpad_penalidade_cone_s` | 0,125 s | Rules 2027 V1.0 | D.10.3.1 | 139 |
 | `skidpad_tempo` | texto | Rules 2027 V1.0 | D.10.2.3 e D.10.4.1 | 139 |
 | `skidpad_tmax_regra` | texto | Rules 2027 V1.0 | D.10.4.1 | 139 |
+| `skidpad_tmax_fator` | 1,25 | Rules 2027 V1.0 | D.10.4.1 | 139 |
+| `skidpad_pontos_coef_a` | 71,5 (PROVISÓRIO: a FSAEB ajusta o A) | Rules 2027 V1.0 | D.10.4.1 | 139 |
+| `skidpad_pontos_coef_b` | 3,5 | Rules 2027 V1.0 | D.10.4.1 | 139 |
 | `pontos_max_aceleracao` | 90 | Addendum FSAEB 2026 V1.3 | BR.2.3 | 5 |
 | `pontos_max_skidpad` | 75 | Addendum FSAEB 2026 V1.3 | BR.2.3 | 5 |
 | `pontos_max_autocross` | 120 | Addendum FSAEB 2026 V1.3 | BR.2.3 | 5 |
@@ -84,10 +87,12 @@ O Dynamic Events Procedures 2026 (slide 33, Skidpad) aplicou 0,25 s por cone, en
 da FSAEB 2027 fica a confirmar quando sair o Dynamic Events Procedures de 2027. À parte, o Addendum (BR.7.4.6, p. 23)
 dá DNF a quem derrubar os cones que protegem o sensor de tempo.
 
-## Pontuação do skidpad (contexto do D6, não implementada)
+## Pontuação do skidpad (V5.0: só com o Tmin da prova digitado, P4)
 
 D.10.4 (p. 139): tempo corrigido = (volta direita + volta esquerda)/2 + 0,125 s por cone; Tmax = 1,25·Tmin; para
 Tyour < Tmax, Score = 71,5·[(Tmax/Tyour)² − 1]/[(Tmax/Tmin)² − 1] + 3,5; acima de Tmax, 3,5. Como o Tmax é um múltiplo
 fixo do Tmin, o efeito em pontos de um Δt depende só do Tmin da prova, e não de um Tmax inventado. Pela C7 da spec, o D6
-volta ao usuário (pergunta registrada em `docs/regulamento/conferencia-d10.md`). Na FSAEB o coeficiente 71,5 pode ser
-outro (BR.2.3), mas o skidpad mantém 75 pontos no total.
+voltou ao usuário (pergunta em `docs/regulamento/conferencia-d10.md`), e a resposta (P4, 2026-12-01) foi: segundos como
+resultado principal e uma linha de pontos com o Tmin digitado, vazio por padrão. As chaves `skidpad_tmax_fator`,
+`skidpad_pontos_coef_a` e `skidpad_pontos_coef_b` alimentam essa linha na 24_CURVA. Na FSAEB o coeficiente 71,5 pode ser
+outro (BR.2.3), por isso ele fica PROVISÓRIO; o skidpad mantém 75 pontos no total.

@@ -424,3 +424,287 @@ def fichas_da_planilha(xlsx_recalculado: Path) -> list[metas.Ficha]:
         return out
     finally:
         wb.close()
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# V5.0 (incremento 9, parte 9c): B-COERENCIA. Colunas V a AH da 03_TARGETS (valor real do setup, resultado, resíduo, custo,
+# efeito no objetivo, tolerância de projeto e os auxiliares), a coerência com as regras da V5.0 (`metas.estado_coerencia`,
+# regras="v50") e a contagem por motivo no 14_DASHBOARD; o efeito em pontos fica na 24_CURVA (`aba_curva.bloco_pontos_v50`).
+# Só adição: nenhuma função acima muda. Interpretação para a planilha (EDR-073): o "resultado com o setup" é o valor atual
+# do modelo (coluna K), porque as entradas do modelo (06_SUSPENSION etc.) já são o hardware real quando o valor real do
+# setup é preenchido; a planilha não roda o modelo com outro valor.
+# ---------------------------------------------------------------------------------------------------------------------
+BLOCO_COERENCIA = "B-COERENCIA"
+EDR_COE = "EDR-073"
+# letra, chave, papel, cabeçalho
+COLS_V50 = (
+    ("V", "setup", "ent", "Valor real do setup"),
+    ("W", "org", "org", "Origem do valor real do setup"),
+    ("X", "fte", "fte", "Fonte do valor real do setup"),
+    ("Y", "res_setup", "res", "Resultado com o setup"),
+    ("Z", "residuo", "res", "Resíduo da malha fechada (resultado − target)"),
+    ("AA", "custo", "res", "Custo do comportamento (m/s²)"),
+    ("AB", "dt", "res", "Efeito no objetivo: Δt do skidpad (s)"),
+    ("AC", "dtp", "res", "Efeito no objetivo: Δt do skidpad (%)"),
+    ("AD", "tolp", "ent", "Tolerância de projeto (opcional)"),
+    ("AE", "edrt", "ent", "EDR da tolerância de projeto"),
+    ("AF", "tol", "res", "Tolerância numérica do resíduo"),
+    ("AG", "util", "res", "Resultado utilizável (G5)"),
+    ("AH", "malha", "res", "Desfecho da malha fechada (G5)"),
+)
+CAB_V50 = {c: cab for c, _, _, cab in COLS_V50}
+PEDACO_NOME_V50 = {"Y": "resultado_com_o_setup", "Z": "residuo_da_malha_fechada", "AA": "custo_do_comportamento",
+                   "AB": "efeito_dt_s", "AC": "efeito_dt_pct", "AF": "tolerancia_numerica", "AG": "resultado_utilizavel",
+                   "AH": "desfecho_da_malha"}
+FICHAS_EQUILIBRIO = ("TARGET-003", "TARGET-006", "TARGET-007")        # a alavanca é a distribuição de rolagem λ_f
+FMT_DT_S = '"DEMONSTRATIVO (R provisório da 24_CURVA): "0.000" s"'
+FMT_DT_PCT = '"DEMONSTRATIVO (R provisório da 24_CURVA): "0.00" %"'
+ORIGEM_PADRAO_V50 = "? A confirmar"
+FONTE_SETUP = "a confirmar: valor real do setup (mola de catálogo, barra disponível); vazio = NÃO AVALIÁVEL (EDR-073)"
+LINHA14_COE_TIT = 52
+MOTIVOS_PAINEL = (   # rótulo do painel, prefixo do COUNTIF (o texto da coerência começa por ele)
+    ("COERENTE", "COERENTE"),
+    ("COMPROMISSO DECLARADO", "COMPROMISSO DECLARADO"),
+    ("NÃO AVALIÁVEL: meta sem valor ou papel (TBD)", f"NÃO AVALIÁVEL: {metas.MOTIVO_TBD}"),
+    ("NÃO AVALIÁVEL: sem valor real do setup", f"NÃO AVALIÁVEL: {metas.MOTIVO_SEM_SETUP}"),
+    ("NÃO AVALIÁVEL: sem resultado do modelo com o setup", f"NÃO AVALIÁVEL: {metas.MOTIVO_SEM_RESULTADO}"),
+    ("CONFLITO: resíduo da malha fechada", f"CONFLITO: {metas.MOTIVO_RESIDUO}"),
+    ("CONFLITO: custo sem justificativa", f"CONFLITO: {metas.MOTIVO_CUSTO}"),
+    ("CONFLITO: tolerância de projeto sem EDR", f"CONFLITO: {metas.MOTIVO_TOL_SEM_EDR}"),
+    ("CONFLITO: tolerância de projeto inválida", f"CONFLITO: {metas.MOTIVO_TOL_INVALIDA}"),
+    ("CONFLITO: compromisso sem EDR", f"CONFLITO: {metas.MOTIVO_SEM_EDR}"),
+)
+CHAVES14_COE = tuple(f"m{i}" for i in range(len(MOTIVOS_PAINEL))) + ("outros", "total")
+
+
+def nome_v50(papel: str, col: str, t: str, r: int) -> str:
+    """Nome da célula nova da coluna `col` da ficha `t` (linha r): `ent|org|fte_03_<id>_<col><r>` ou `res_03_<cabeçalho>_<id>`."""
+    if papel == "res":
+        return f"res_03_{PEDACO_NOME_V50[col]}_{slug(t)}"
+    return f"{papel}_03_{slug(t)}_{col.lower()}{r}"
+
+
+def linha14_coe(chave: str) -> int:
+    return LINHA14_COE_TIT + 1 + CHAVES14_COE.index(chave)
+
+
+def nomes_coerencia_v50() -> list[Nome]:
+    """Nomes novos do B-COERENCIA: as colunas V a AH de cada ficha, a contagem por motivo do 14_DASHBOARD e os do
+    efeito em pontos da 24_CURVA."""
+    import aba_curva
+    out = []
+    for t, r in LINHA_TARGET.items():
+        for c, _, papel, cab in COLS_V50:
+            out.append(Nome(nome_v50(papel, c, t, r), ABA03, f"{c}{r}", papel, SUS_ALVO[t],
+                            t if papel != "res" else f"{cab} {t}"))
+    rot14 = [f"Fichas: {m[0]}" for m in MOTIVOS_PAINEL] + ["Fichas: outros motivos (vocabulário, sobredeterminação)",
+                                                            "Fichas: total"]
+    for k, rot in zip(CHAVES14_COE, rot14):
+        out.append(Nome(f"res_14_{slug(rot)}_b{linha14_coe(k)}", ABA14, f"B{linha14_coe(k)}", "res", "", rot))
+    return out + aba_curva.nomes_pontos_v50()
+
+
+def _tbd(ref: str) -> str:
+    return f'OR(TRIM({ref}&"")="",UPPER(TRIM({ref}&""))="TBD")'
+
+
+def _edr_ok(ref: str) -> str:
+    n = f'{ref}&""'
+    return (f'AND(LEN({n})=7,EXACT(LEFT({n},4),"EDR-"),'
+            f'SUMPRODUCT(--ISNUMBER(FIND(MID({n},{{5,6,7}},1),"0123456789")))=3)')
+
+
+def _nm(mapa: dict, aba: str, cel: str) -> str:
+    from catalogo_v50 import ler_por_nome
+    return ler_por_nome(mapa, aba, cel)
+
+
+def formulas_v50(t: str, r: int, mapa: dict) -> dict[str, str]:
+    """As fórmulas das colunas calculadas da ficha `t` (linha r) e a nova coerência (chave "O"). `mapa` é `mapa_nomes(wb)` com
+    os nomes da V4.4. Cada fórmula reproduz `metas`; as células novas são lidas pelo nome que a V5.0 dá a elas."""
+    from aba_equilibrio import LINHA20
+    n = {c: nome_v50(p, c, t, r) for c, _, p, _ in COLS_V50}
+    C, K = _nm(mapa, ABA03, f"C{r}"), _nm(mapa, ABA03, f"K{r}")
+    equil = t in FICHAS_EQUILIBRIO
+    f: dict[str, str] = {}
+    f["Y"] = f'=IF({_tbd(n["V"])},"-",{K})'
+    f["Z"] = f'=IF(AND(NOT({_tbd(n["V"])}),ISNUMBER({C}),ISNUMBER({n["Y"]})),{n["Y"]}-{C},"-")'
+    if equil:
+        perda = _nm(mapa, "20_EQ_TROCA", f"B{LINHA20['perda']}")
+        ayn = _nm(mapa, "20_EQ_TROCA", f"B{LINHA20['ayn']}")
+        ay1 = _nm(mapa, "16_EQUILIBRIO", "B144")
+        R = _nm(mapa, "16_EQUILIBRIO", "B9")
+        f["AA"] = f"={perda}"
+        ok = f"AND(ISNUMBER({R}),ISNUMBER({ay1}),ISNUMBER({ayn}))"
+        pos = f"AND({R}>0,{ay1}>0,{ayn}>0)"
+        f["AB"] = f'=IF({ok},IF({pos},2*PI()*SQRT({R}/{ay1})-2*PI()*SQRT({R}/{ayn}),"N/A"),"N/A")'
+        f["AC"] = f'=IF(ISNUMBER({n["AB"]}),100*{n["AB"]}/(2*PI()*SQRT({R}/{ayn})),"N/A")'
+    else:
+        f["AA"] = None                      # sem custo para esta ficha: célula vazia (o harness recusa fórmula que dá "")
+        f["AB"] = '="-"'
+        f["AC"] = '="-"'
+    tol = metas.TOL_RESIDUO.get(t, 0.0)
+    f["AF"] = "=1E-09" if tol == 1e-9 else ("=0" if not tol else f"={tol!r}")
+    ry = n["Y"]
+    f["AG"] = (f'=IF(ISNUMBER({ry}),TRUE,AND(ISTEXT({C}),ISTEXT({ry}),TRIM({ry}&"")<>"",UPPER(TRIM({ry}&""))<>"TBD",'
+               f'LEFT(TRIM({ry}&""),3)<>"N/A"))')
+    d, tp, et = f'ABS({n["Y"]}-{C})', n["AD"], n["AE"]
+    f["AH"] = (f'=IF(OR({_tbd(n["V"])},NOT({n["AG"]})),"-",IF(AND(ISNUMBER({C}),ISNUMBER({n["Y"]})),'
+               f'IF({d}<={n["AF"]},"ok",IF({_tbd(tp)},"fora",IF(NOT(ISNUMBER({tp})),"tol_invalida",IF({tp}<0,"tol_invalida",'
+               f'IF({d}<={tp},IF({_edr_ok(et)},"ok_projeto","tol_sem_edr"),"fora"))))),'
+               f'IF(AND(ISTEXT({C}),ISTEXT({n["Y"]})),IF(EXACT(TRIM({C}&""),TRIM({n["Y"]}&"")),"ok","fora"),"fora")))')
+    f["O"] = g5_v50(t, r, mapa, v50=True)
+    return f
+
+
+def g5_v50(t: str, r: int, mapa: dict, *, v50: bool) -> str:
+    """A cadeia da coerência com os nomes da V4.4 (H, C, M, N, I, L por nome; R a U por endereço). Com v50=False reproduz o
+    texto da V4.4 (a conferência do gerador); com v50=True, a cadeia da V5.0, espelho de `metas.estado_coerencia`."""
+    n = {c: nome_v50(p, c, t, r) for c, _, p, _ in COLS_V50}
+    C = _nm(mapa, ABA03, f"C{r}")
+    H, M, N, I, L = (_nm(mapa, ABA03, f"{c}{r}") for c in "HMNIL")
+    nn = f'{N}&""'
+    edr = (f'AND(LEN({nn})=7,EXACT(LEFT({nn},4),"EDR-"),'
+           f'SUMPRODUCT(--ISNUMBER(FIND(MID({nn},{{5,6,7}},1),"0123456789")))=3)')
+    preenchido = f'AND(TRIM({M}&"")<>"",UPPER(TRIM({M}&""))<>"TBD")'
+    tbd = f'OR({H}="TBD",TRIM({C}&"")="",UPPER(TRIM({C}&""))="TBD")'
+    comp = f'IF({preenchido},IF({edr},"COMPROMISSO DECLARADO","CONFLITO: {metas.MOTIVO_SEM_EDR}"),'
+    if not v50:
+        final = f'{comp}"COERENTE ({metas.MOTIVO_COERENTE})")'
+    else:
+        custo = n["AA"]
+        prefixo_tol = metas.SUFIXO_TOL_PROJETO.split("{")[0]
+        sufixo = f'IF({n["AH"]}="ok_projeto","{prefixo_tol}"&{n["AE"]},"")'
+        coerente = (f'"COERENTE ("&IF(AND(NOT(ISNUMBER({custo})),NOT({_tbd(custo)})),"{metas.MOTIVO_COERENTE_SEM_CUSTO}",'
+                    f'"{metas.MOTIVO_COERENTE_V50}")&{sufixo}&")"')
+        final = (f'IF({_tbd(n["V"])},"NÃO AVALIÁVEL: {metas.MOTIVO_SEM_SETUP}",'
+                 f'IF(NOT({n["AG"]}),"NÃO AVALIÁVEL: {metas.MOTIVO_SEM_RESULTADO}",'
+                 f'IF({n["AH"]}="fora","CONFLITO: {metas.MOTIVO_RESIDUO}",'
+                 f'IF({n["AH"]}="tol_sem_edr","CONFLITO: {metas.MOTIVO_TOL_SEM_EDR}",'
+                 f'IF({n["AH"]}="tol_invalida","CONFLITO: {metas.MOTIVO_TOL_INVALIDA}",'
+                 f'IF(AND(ISNUMBER({custo}),{custo}>0),IF({edr},"COMPROMISSO DECLARADO","CONFLITO: {metas.MOTIVO_CUSTO}"),'
+                 f'{comp}{coerente})))))))')
+    cadeia = (
+        f'IF(NOT(R{r}),"CONFLITO: Papel fora do vocabulário",'
+        f'IF(NOT(S{r}),"CONFLITO: Ciclo de vida fora do vocabulário",'
+        f'IF(NOT(T{r}),"CONFLITO: Congelamento fora do vocabulário",'
+        f'IF(AND(EXACT({H},"META"),U{r}>0),"CONFLITO: sobredeterminação ("&{I}&"; escolha qual manda)",'
+        f'IF({tbd},"NÃO AVALIÁVEL: {metas.MOTIVO_NAO_AVALIAVEL}",{final})))))')
+    return f'={cadeia}&"{metas.SEPARADOR}"&{L}'
+
+
+def _contagem_motivo(prefixo: str) -> str:
+    return f"=COUNTIF('{ABA03}'!$O$5:$O$11,\"{prefixo}*\")"
+
+
+def bloco_coerencia_v50(wb) -> list[dict]:
+    """B-COERENCIA (EDR-073; P3 e P4 do passo do usuário). Escreve as colunas V a AH da 03_TARGETS, troca a coerência (O) pela
+    cadeia da V5.0, acrescenta a contagem por motivo no 14_DASHBOARD (linhas 52 a 65) e o efeito em pontos na 24_CURVA. Antes de
+    trocar, confere que a O da V4.4 é a que `g5_v50(v50=False)` reproduz."""
+    import aba_curva
+    from catalogo_v50 import copiar_estilo, item, mapa_nomes
+    ws = wb[ABA03]
+    mapa = mapa_nomes(wb)
+    cat: list[dict] = []
+    antes_a3 = ws["A3"].value
+    ws["A3"] = antes_a3 + ("; V5.0: coerência completa nas colunas V a AH (valor real do setup, resíduo, custo, efeito no "
+                           "objetivo; EDR-073)")
+    cat.append(item(ABA03, "A3", antes_a3, ws["A3"].value, BLOCO_COERENCIA, "título", EDR_COE))
+    for c, chave, papel, cab in COLS_V50:
+        ws[f"{c}4"] = cab
+        copiar_estilo(ws, "Q4", f"{c}4")
+        cat.append(item(ABA03, f"{c}4", None, cab, BLOCO_COERENCIA, "cabeçalho", EDR_COE))
+        ws.column_dimensions[c].width = 30 if c in ("W", "X") else 16
+    for t, r in LINHA_TARGET.items():
+        antiga = ws[f"O{r}"].value
+        reproduz = g5_v50(t, r, mapa, v50=False)
+        if antiga != reproduz:
+            raise ValueError(f"{ABA03}!O{r}: a V4.4 não é a esperada:\n{antiga}\n{reproduz}")
+    for t, r in LINHA_TARGET.items():
+        fm = formulas_v50(t, r, mapa | {})          # as células novas não estão em `mapa`: as fórmulas usam os nomes novos
+        antiga = ws[f"O{r}"].value
+        for c, chave, papel, cab in COLS_V50:
+            cel = f"{c}{r}"
+            copiar_estilo(ws, f"Q{r}", cel)
+            if papel == "res":
+                if fm[c] is None:
+                    continue
+                ws[cel] = fm[c]
+                cat.append(item(ABA03, cel, None, fm[c], BLOCO_COERENCIA, f"{t}: {cab}", EDR_COE))
+            elif c == "W":
+                ws[cel] = ORIGEM_PADRAO_V50
+                cat.append(item(ABA03, cel, None, ORIGEM_PADRAO_V50, BLOCO_COERENCIA, f"{t}: {cab}", EDR_COE))
+            elif c == "X":
+                ws[cel] = FONTE_SETUP
+                cat.append(item(ABA03, cel, None, FONTE_SETUP, BLOCO_COERENCIA, f"{t}: {cab}", EDR_COE))
+        ws[f"AB{r}"].number_format = FMT_DT_S
+        ws[f"AC{r}"].number_format = FMT_DT_PCT
+        ws[f"AA{r}"].number_format = "0.000"
+        ws[f"O{r}"] = fm["O"]
+        cat.append(item(ABA03, f"O{r}", antiga, fm["O"], BLOCO_COERENCIA, f"{t}: coerência com as regras da V5.0", EDR_COE))
+    dv_o = DataValidation(type="list", formula1="=Origens", allow_blank=True, showErrorMessage=True,
+                          errorTitle="Origem inválida", error="Escolha uma Origem da lista.")
+    dv_o.add("W5:W11")
+    dv_t = DataValidation(type="decimal", operator="greaterThanOrEqual", formula1="0", allow_blank=True,
+                          showErrorMessage=True, errorTitle="Entrada inválida",
+                          error="Digite um número >= 0 na unidade da grandeza.")
+    dv_t.add("AD5:AD11")
+    ws.add_data_validation(dv_o)
+    ws.add_data_validation(dv_t)
+    cat += _dashboard_coerencia(wb)
+    cat += aba_curva.bloco_pontos_v50(wb, mapa)
+    return cat
+
+
+def _linha14(ws, lin: int, rot: str, formula: str, cat: list) -> None:
+    from catalogo_v50 import copiar_estilo, item
+    ws[f"A{lin}"] = rot
+    ws[f"B{lin}"] = formula
+    ws[f"C{lin}"] = "fichas"
+    ws[f"D{lin}"] = EDR_COE
+    for c in "ABCD":
+        copiar_estilo(ws, f"{c}51", f"{c}{lin}")
+        cat.append(item(ABA14, f"{c}{lin}", None, ws[f"{c}{lin}"].value, BLOCO_COERENCIA, "painel por motivo (C4)", EDR_COE))
+
+
+def _dashboard_coerencia(wb) -> list[dict]:
+    from catalogo_v50 import copiar_estilo, item
+    ws = wb[ABA14]
+    cat = []
+    t = "Metas: fichas por motivo (V5.0; 03_TARGETS)"
+    if ws["A49"].value != "Metas (V4.2; 03_TARGETS)":
+        raise ValueError(f"14_DASHBOARD!A49 não é a da V4.4: {ws['A49'].value!r}")
+    ws["A49"] = "Metas (V5.0; 03_TARGETS)"
+    cat.append(item(ABA14, "A49", "Metas (V4.2; 03_TARGETS)", "Metas (V5.0; 03_TARGETS)", BLOCO_COERENCIA,
+                    "a coerência passa a ter as regras da V5.0", EDR_COE))
+    ws[f"A{LINHA14_COE_TIT}"] = t
+    copiar_estilo(ws, "A49", f"A{LINHA14_COE_TIT}")
+    cat.append(item(ABA14, f"A{LINHA14_COE_TIT}", None, t, BLOCO_COERENCIA, "painel por motivo (C4)", EDR_COE))
+    for i, (rot, pref) in enumerate(MOTIVOS_PAINEL):
+        _linha14(ws, linha14_coe(f"m{i}"), rot, _contagem_motivo(pref), cat)
+    lin_o, lin_t = linha14_coe("outros"), linha14_coe("total")
+    ultima = linha14_coe(f"m{len(MOTIVOS_PAINEL) - 1}")
+    _linha14(ws, lin_o, "Outros motivos (vocabulário, sobredeterminação)",
+             f"=B{lin_t}-SUM(B{linha14_coe('m0')}:B{ultima})", cat)
+    _linha14(ws, lin_t, "Total de fichas", f"=COUNTA('{ABA03}'!$O$5:$O$11)", cat)
+    return cat
+
+
+def fichas_da_planilha_v50(xlsx_recalculado: Path) -> list[metas.Ficha]:
+    """As sete fichas da 03_TARGETS V5.0 de uma cópia recalculada (valores, `data_only`), com os campos novos
+    (valor real do setup V, resultado Y, custo AA, tolerância de projeto AD e seu EDR AE), para `metas.estado_coerencia`."""
+    wb = openpyxl.load_workbook(xlsx_recalculado, data_only=True)
+    try:
+        ws = wb[ABA03]
+        out = []
+        for t, r in LINHA_TARGET.items():
+            if ws[f"A{r}"].value != t:
+                raise ValueError(f"{ABA03}!A{r} deveria ser {t}: {ws[f'A{r}'].value!r}")
+            out.append(metas.Ficha(t, ws[f"C{r}"].value, ws[f"H{r}"].value, ws[f"D{r}"].value, ws[f"J{r}"].value,
+                                   ws[f"M{r}"].value, ws[f"N{r}"].value, ws[f"L{r}"].value,
+                                   valor_setup=ws[f"V{r}"].value, resultado_com_setup=ws[f"Y{r}"].value,
+                                   custo_ms2=ws[f"AA{r}"].value, tol_projeto=ws[f"AD{r}"].value,
+                                   edr_tol=ws[f"AE{r}"].value))
+        return out
+    finally:
+        wb.close()
