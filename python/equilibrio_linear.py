@@ -656,7 +656,7 @@ def parcela_tracao(caso, ay_ms2: float, *, forma: str, formas=_eq.FORMAS_V43) ->
       formas=FORMAS_V43) (sempre a forma v43, spec C2; nunca uma conta reescrita), F_xf = −Crr·W_f (0 sem Crr), W os
       pesos de eixo sem aerodinâmica (`_pesos_eixo`) e C as rigidezes de eixo nas cargas e no γ de a_y, no α_0 do K
       (`_rigidez_eixo`). F_xr > 0 dá subesterço num RWD; F_xf < 0 também.
-    - k_rigidez (só forma "direta+rigidez") = −W_r·(1/C_r' − 1/C_r)/G, com C_r' de `_rigidez_traseira_com_fx`
+    - k_rigidez (só forma "direta+rigidez") = −W_r·(1/C_r'(Fx) − 1/C_r'(0))/G, as duas de `_rigidez_traseira_com_fx`
       (PAC2002 combinado, G_yκ; p. 299 do Gillespie, qualitativa): sobresterço quando o Fx tira rigidez da traseira.
     - Secante no a_y pedido: o Fx é o desse a_y (não a derivada em a_y → 0). Exige a_y >= 0 com raio_m (forma v43).
     - Sem CdA e Crr (tração desligada): k_tracao = 0.0 e motivo MOTIVO_SEM_TRACAO; o K fica o da V4.4.
@@ -692,7 +692,12 @@ def parcela_tracao(caso, ay_ms2: float, *, forma: str, formas=_eq.FORMAS_V43) ->
     c_r_fx, m_rig = _rigidez_traseira_com_fx(caso, ay_ms2, alfa_0[1], fx_r, formas=formas)
     if c_r_fx is None:
         return sem_numero(m_rig, fx_r, fx_f, k_dir)
-    k_rig = -W_r * (1.0 / c_r_fx - 1.0 / c_r) / G
+    # Base da diferença: a mesma rotina com Fx = 0, e não o C_r de κ = 0. Os offsets do PAC2002 (SHx, SVx) dão Fx ≠ 0
+    # em κ = 0, e com o C_r de κ = 0 a parcela não iria a zero com o Fx (revisão do PR #47).
+    c_r_0, m_rig0 = _rigidez_traseira_com_fx(caso, ay_ms2, alfa_0[1], 0.0, formas=formas)
+    if c_r_0 is None:
+        return sem_numero(m_rig0, fx_r, fx_f, k_dir)
+    k_rig = -W_r * (1.0 / c_r_fx - 1.0 / c_r_0) / G
     return ParcelaTracao(ay_ms2, fx_r, fx_f, k_dir, k_rig, k_dir + k_rig, forma, None)
 
 

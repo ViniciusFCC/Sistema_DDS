@@ -54,8 +54,38 @@ ok_001 = (p_d.k_direto is not None and p_d.k_direto > 0.0 and p_d.k_rigidez is N
           and p_r.k_tracao is not None and math.isclose(p_r.k_tracao, p_r.k_direto + p_r.k_rigidez, rel_tol=0,
                                                          abs_tol=1e-15)
           and p_d.fx_f_N == -0.015 * el._pesos_eixo(COM)[0])
-check("TC-KTR-001: RWD sintético (CdA 0,9, Crr 0,015) em 1,2 g: k_direto > 0 (eq. 6-67, termo 3), k_rigidez < 0 na "
-      "forma com rigidez, k_tracao = soma; Fx_f = −Crr·W_f", ok_001, f"direta: {_txt(p_d)} | rigidez: {_txt(p_r)}")
+
+# Valor da parcela direta recalculado à parte: (W_r·Fx_r/C_r² − W_f·Fx_f/C_f²)/G (pega C no lugar de C², falta do /G ou
+# W trocados, que o sinal sozinho não pega; revisão do PR #47).
+W_f, W_r = el._pesos_eixo(COM)
+a0, _ = el._alfa_operacao(COM, formas=V43)
+fz_a, gam_a = eq.cargas(COM, A_ALTO), eq.camber(COM, A_ALTO)
+c_f = el._rigidez_eixo(COM, "F", fz_a, gam_a, a0[0], formas=V43)[0]
+c_r = el._rigidez_eixo(COM, "R", fz_a, gam_a, a0[1], formas=V43)[0]
+k_dir_ref = (W_r * p_d.fx_r_N / c_r ** 2 - W_f * p_d.fx_f_N / c_f ** 2) / G
+ok_valor = math.isclose(p_d.k_direto, k_dir_ref, rel_tol=1e-12)
+
+# Continuidade: com o Fx exigido forçado a 0, a parcela de rigidez é exatamente 0 (a base é a rigidez com Fx = 0, não a
+# de κ = 0; os offsets do PAC2002 dão Fx ≠ 0 em κ = 0; revisão do PR #47).
+_fx_original = eq.fx_exigido_traseira
+try:
+    eq.fx_exigido_traseira = lambda *a, **k: 0.0
+    p_zero = [el.parcela_tracao(COM, a, forma="direta+rigidez") for a in (0.0, A_BAIXO, A_ALTO)]
+finally:
+    eq.fx_exigido_traseira = _fx_original
+ok_cont = all(p.k_rigidez == 0.0 and p.fx_r_N == 0.0 for p in p_zero)
+
+# K com parcela faltando: Fx acima do atrito (CdA absurdo, só para forçar o caso) dá K None com motivo, nunca um K
+# parcial (spec §6).
+ABSURDO = dataclasses.replace(COM, cda_m2=40.0)
+k_abs, _, p_abs = el.k_com_tracao(ABSURDO, A_ALTO, forma="direta+rigidez")
+ok_none = k_abs is None and p_abs.k_tracao is None and bool(p_abs.motivo)
+ok_001 = ok_001 and ok_valor and ok_cont and ok_none
+check("TC-KTR-001: RWD sintético (CdA 0,9, Crr 0,015) em 1,2 g: k_direto > 0 (eq. 6-67, termo 3) e igual à conta "
+      "refeita à parte, k_rigidez < 0 na forma com rigidez, k_tracao = soma; Fx_f = −Crr·W_f; Fx = 0 dá k_rigidez = 0 "
+      "(0; 0,1; 1,2 g); Fx acima do atrito dá K None com motivo", ok_001,
+      f"direta: {_txt(p_d)} | rigidez: {_txt(p_r)} | k_dir_ref={k_dir_ref} | Fx=0: "
+      f"{[p.k_rigidez for p in p_zero]} | absurdo: k={k_abs} motivo={p_abs.motivo!r}")
 
 # ---------------- TC-KTR-002 : vazio = K da V4.4 ----------------
 ok_002, det_002 = True, []

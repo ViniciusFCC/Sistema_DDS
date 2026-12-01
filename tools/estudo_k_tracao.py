@@ -108,7 +108,7 @@ def _fy_eixo_kappa(caso, eixo: str, fz_u: dict, gam_u: dict, alfa_ref: float, ka
 
 
 def rigidez_com_fx(caso, eixo: str, ay: float, alfa_0: float, fx_eixo: float) -> tuple[float, float, dict]:
-    """(C sem Fx, C' com Fx, κ por roda) do eixo [N/rad] em α_ref = alfa_0, com Fz e γ de a_y (limitados, EDR-056).
+    """(C com Fx = 0, C' com Fx, κ por roda) do eixo [N/rad] em α_ref = alfa_0, com Fz e γ de a_y (limitados, EDR-056).
 
     κ de cada roda: o que dá Fx = fx_eixo/2 no α da roda (mmm._kappa_para_fx; diferencial aberto). C' é a derivada
     central em α_ref com κ fixo (o passo de equilibrio_linear._rigidez_eixo).
@@ -117,13 +117,15 @@ def rigidez_com_fx(caso, eixo: str, ay: float, alfa_0: float, fx_eixo: float) ->
     fz_u, gam_u, _ = eq.entrada_limitada(caso, rodas, eq.cargas(caso, ay), eq.camber(caso, ay))
     dal = eq.deriva_total(caso, formas=V43)
     kap = {c: mmm._kappa_para_fx(caso, c, fz_u[c], alfa_0 + dal[c], gam_u[c], fx_eixo / 2.0) for c in rodas}
-    zero = {c: 0.0 for c in rodas}
+    # Base: o κ que dá Fx = 0, e não κ = 0 (os offsets do PAC2002 dão Fx ≠ 0 em κ = 0); assim a parcela vai a zero com o
+    # Fx (revisão do PR #47; o oráculo equilibrio_linear.parcela_tracao usa a mesma base).
+    kap0 = {c: mmm._kappa_para_fx(caso, c, fz_u[c], alfa_0 + dal[c], gam_u[c], 0.0) for c in rodas}
     h = el._H_ALFA_RIGIDEZ
 
     def c_de(k):
         return -(_fy_eixo_kappa(caso, eixo, fz_u, gam_u, alfa_0 + h, k)
                  - _fy_eixo_kappa(caso, eixo, fz_u, gam_u, alfa_0 - h, k)) / (2.0 * h)
-    return c_de(zero), c_de(kap), kap
+    return c_de(kap0), c_de(kap), kap
 
 
 def parcelas(caso: eq.CasoEquilibrio, ay: float) -> dict:

@@ -14,7 +14,7 @@ Convenção: K > 0 é subesterço (EDR-002). K sai em rad/(m/s²) no código e e
   a_y ≥ 0,5 g, nos dois casos e nos dois R. Nenhuma das formas inverte o veredito, porque o K não entra na saturação.
 - **Tamanho:** a parcela fica abaixo de 0,03 °/g em módulo até 1,61 g no caso que satura, para um K de −0,21 °/g no
   mesmo ponto (cerca de 10 %). Ela não explica os −1,57 °/g entre a linha `todas` e a `planilha V4.3` da escada: em
-  0,05 g vale +0,0013 °/g na forma (i) e −0,0016 °/g na (ii).
+  0,05 g vale +0,0013 °/g na forma (i) e +0,0002 °/g na (ii).
 - **A parcela direta traseira não existe no balanço de corpo rígido do projeto** (§4). Ela vem da projeção eixo a eixo da
   eq. 6-63 do Gillespie. Fica no oráculo por decisão do usuário (caminho A, as duas parcelas com sinal), mas o achado
   vai ao passo do usuário (Task 15).
@@ -58,6 +58,11 @@ que é negativa (sobresterço) quando C_r' < C_r. O C_r' é a derivada central d
 em cada roda. O κ é o que dá Fx = F_xr/2 no α da roda (diferencial aberto, `mmm._kappa_para_fx`), e o Fy vem do PAC2002
 combinado (`tire_model.combined_forces`, G_yκ e SV_yκ). Os passos e o ponto de operação são os mesmos de
 `equilibrio_linear._rigidez_eixo`.
+
+O C_r da diferença é a mesma derivada com o κ que dá Fx = 0, e não com κ = 0. Os offsets do PAC2002 (SHx, SVx) dão
+Fx ≠ 0 em κ = 0, e com a base em κ = 0 a parcela não iria a zero junto com o Fx: no veículo do `test_k_tracao`, ela
+valia +4,5e-6 rad/(m/s²) com Fx = 0. A correção veio da revisão do PR #47 (2026-12-01); a tabela abaixo já usa a base
+em Fx = 0, e a escolha da forma não mudou.
 
 **Entradas.** O F_xr vem de `equilibrio.fx_exigido_traseira(caso, a_y, formas=FORMAS_V43)` e nunca de uma conta
 reescrita. O F_xf é −Crr·W_f. W_f e W_r são os pesos de eixo sem aerodinâmica (`equilibrio_linear._pesos_eixo`, os mesmos do
@@ -135,16 +140,16 @@ Caso de 500 kg, R = 9,125 m (ΔK em °/g):
 
 | a_y (g) | Fx_r (N) | induzido (N) | ΔK direto | ΔK rigidez | (i) direta | (ii) direta + rigidez | MMM pac2002 | MMM elipse | K v43 |
 |---|---|---|---|---|---|---|---|---|---|
-| 0,05 | 76,3 | 0,0 | +0,0013 | −0,0029 | +0,0013 | −0,0016 | +0,0008 | −0,0001 | −0,2352 |
-| 0,50 | 112,4 | 11,9 | +0,0023 | −0,0036 | +0,0023 | −0,0013 | −0,0006 | −0,0003 | −0,2462 |
-| 1,00 | 238,1 | 110,8 | +0,0051 | −0,0063 | +0,0051 | −0,0012 | −0,0057 | −0,0025 | −0,2318 |
-| 1,50 | 601,5 | 447,4 | +0,0166 | −0,0264 | +0,0166 | −0,0098 | −0,0790 | −0,0724 | −0,2150 |
-| 1,608 | 799,2 | 639,3 | +0,0239 | −0,0443 | +0,0239 | −0,0205 | −0,3280 | −0,3273 | −0,2109 |
+| 0,05 | 76,3 | 0,0 | +0,0013 | −0,0011 | +0,0013 | +0,0002 | +0,0008 | −0,0001 | −0,2352 |
+| 0,50 | 112,4 | 11,9 | +0,0023 | −0,0020 | +0,0023 | +0,0003 | −0,0006 | −0,0003 | −0,2462 |
+| 1,00 | 238,1 | 110,8 | +0,0051 | −0,0058 | +0,0051 | −0,0007 | −0,0057 | −0,0025 | −0,2318 |
+| 1,50 | 601,5 | 447,4 | +0,0166 | −0,0263 | +0,0166 | −0,0097 | −0,0790 | −0,0724 | −0,2150 |
+| 1,608 | 799,2 | 639,3 | +0,0239 | −0,0439 | +0,0239 | −0,0201 | −0,3280 | −0,3273 | −0,2109 |
 
 O "ΔK direto" soma as duas contribuições, a da traseira e a da dianteira (a dianteira fica entre +0,0004 e +0,0011 °/g).
 "MMM" é Δδ/a_y do MMM acoplado (`Hipoteses(alfa="eixo_traseiro", fx_exigido="balanco", tracao=...)`), com e sem a tração
 no mesmo caso. É uma comparação secante, como a parcela. O K v43 é o `parcelas_k(..., formas=FORMAS_V43).k_total` sem
-tração. A perda de rigidez da dianteira pelo κ < 0 do rolamento (de −0,0024 a +0,0006 °/g) fica só como informação, fora
+tração. A perda de rigidez da dianteira pelo κ < 0 do rolamento (de −0,0013 a −0,0003 °/g) fica só como informação, fora
 das formas. A spec trata da rigidez traseira.
 
 Ordem de grandeza: em 1,5 g, o Fx por roda traseira é de cerca de 300 N, e o κ fica abaixo
@@ -153,7 +158,7 @@ depende de CdA nem de Crr. A incerteza dessas duas entradas mexe só no resto.
 
 Comparação com a escada (`docs/inc6/escada-caso-sintetico.md`, K em 0,05 g): o K v43 deste caso em 0,05 g é −0,2352 °/g,
 igual ao −0,235 °/g da linha `planilha V4.3` da escada. A linha `todas` dá −1,803 °/g, a −1,568 °/g da `planilha V4.3`.
-A parcela de tração nesse ponto vale +0,0013 °/g na forma (i) e −0,0016 °/g na (ii), menos de 0,1 % da diferença. A
+A parcela de tração nesse ponto vale +0,0013 °/g na forma (i) e +0,0002 °/g na (ii), menos de 0,1 % da diferença. A
 diferença vem de outras hipóteses.
 
 ## 7. Escolha pela regra da spec (§4.2)
@@ -161,9 +166,9 @@ diferença vem de outras hipóteses.
 1. **Não inverter o veredito.** O veredito vem da saturação dos eixos (`analise_par`) e não do K. Nenhuma forma muda o
    veredito, e o critério não separa as duas.
 2. **Mais perto do Python completo.** No ponto de avaliação do skidpad (1,5 g e 1,608 g, no caso que satura), a forma
-   (ii) fica mais perto do MMM pac2002 do que a (i): −0,0098 contra +0,0166 para −0,0790, e −0,0205 contra +0,0239 para
+   (ii) fica mais perto do MMM pac2002 do que a (i): −0,0097 contra +0,0166 para −0,0790, e −0,0201 contra +0,0239 para
    −0,3280. O mesmo acontece em 0,5 g e em 1,0 g, nos dois casos e nos dois R. Em 0,05 g, a (i) fica mais perto
-   (+0,0013 contra +0,0008), com todas as diferenças abaixo de 0,003 °/g.
+   (+0,0013 e +0,0002 contra +0,0008), com todas as diferenças abaixo de 0,003 °/g.
 3. **Empate:** não houve.
 4. **Sem saturação, a forma (i):** a regra vale para o caso sem saturação (316,5 kg). O caso sintético da escada, que é o
    caso da regra, satura, e então valem os critérios 1 e 2.
@@ -178,9 +183,9 @@ V4.4. Isso segue a spec e é o TC-KTR-002.
 ## 8. Pontos para o passo do usuário (Task 15)
 
 - **Parcela direta traseira (§4).** Ela não existe no balanço de corpo rígido do projeto. A decisão do usuário (caminho A)
-  a mantém. A alternativa seria um oráculo só com a parcela direta dianteira e a de rigidez traseira, que ficaria mais
-  perto do Python completo do que a (ii) em todo a_y ≥ 0,5 g: no caso que satura, a (ii) sem a direta traseira dá
-  −0,0254 em 1,5 g e −0,0432 em 1,608 g. Essa forma não está na spec e precisa de decisão.
+  a mantém. A alternativa seria um oráculo só com a parcela direta dianteira e a de rigidez traseira, que, no caso que
+  satura, ficaria mais perto do Python completo do que a (ii) em todo a_y ≥ 0,5 g: dá −0,0253 em 1,5 g e −0,0428 em
+  1,608 g. No caso de 316,5 kg, em 0,5 g, ela fica mais longe que a (ii). Essa forma não está na spec e precisa de decisão.
 - **Rigidez no α de operação.** Avaliar o C_r' no α real da traseira (secante na curva Fy × α) e não em α_0 aproximaria
   o efeito do MMM perto do limite. Isso muda a definição do K (hoje no ponto de operação linear) e fica como pergunta, sem
   número neste estudo.
