@@ -1,6 +1,6 @@
 # Engineering Decision Register — Sistema_DDS (Tupã Suspension System)
 
-**Versão do registro:** V2.4-PARCIAL (2026-10-14; EDR-043 acrescentado, implementado e VERIFIED, EDR-017 substituído e EDR-044 acrescentado e VERIFIED, em 2026-10-19; EDR-045 a EDR-049 acrescentados e EDR-026 aprovado com a revisão metodológica, em 2026-10-19; EDR-025 e EDR-035 decididos e EDR-050 e EDR-051 acrescentados na 1ª rodada de feedback da V3.0, em 2026-10-19; EDR-052 e EDR-053 na 2ª rodada; correções de integridade no índice, nas §1, §3 e §4 e nos EDR-032, 034 e 041, EDR-032 reaberto e EDR-054 acrescentado, em 2026-10-20; EDR-055 acrescentado em 2026-10-20, incremento 1 da V4.0; EDR-056 acrescentado em 2026-10-21; EDR-057 acrescentado em 2026-10-21, incremento 2 da V4.0; EDR-058 acrescentado em 2026-10-21, incremento 3 da V4.0; EDR-059 e EDR-060 acrescentados em 2026-10-22, incremento 4 da V4.1; EDR-061 a EDR-063 acrescentados e EDR-034 decidido em 2026-10-23, incremento 5 da V4.2, e EDR-060 item 8 (x) resolvido e (xi) acrescentado; EDR-064 a EDR-066 acrescentados em 2026-10-28, incremento 6; EDR-067 acrescentado em 2026-11-02, modelo estático de pneu, PR #25; EDR-068 e EDR-069 acrescentados em 2026-10-29, incremento 7, sendo o EDR-069 o antigo EDR-067 desta branch, renumerado em 2026-11-02 por colisão com o do PR #25; EDR-070 acrescentado em 2026-11-09, incremento 8, parte 8b, V4.4, e item 5 acrescentado ao EDR-066; EDR-071 acrescentado em 2026-11-03, pneu com variação de pressão; EDR-075 acrescentado em 2026-11-12, pneu-1, estudo de sensibilidade e arrasto induzido). **Estado do documento:** em construção; mantido a cada decisão relevante.
+**Versão do registro:** V2.4-PARCIAL (2026-10-14; EDR-043 acrescentado, implementado e VERIFIED, EDR-017 substituído e EDR-044 acrescentado e VERIFIED, em 2026-10-19; EDR-045 a EDR-049 acrescentados e EDR-026 aprovado com a revisão metodológica, em 2026-10-19; EDR-025 e EDR-035 decididos e EDR-050 e EDR-051 acrescentados na 1ª rodada de feedback da V3.0, em 2026-10-19; EDR-052 e EDR-053 na 2ª rodada; correções de integridade no índice, nas §1, §3 e §4 e nos EDR-032, 034 e 041, EDR-032 reaberto e EDR-054 acrescentado, em 2026-10-20; EDR-055 acrescentado em 2026-10-20, incremento 1 da V4.0; EDR-056 acrescentado em 2026-10-21; EDR-057 acrescentado em 2026-10-21, incremento 2 da V4.0; EDR-058 acrescentado em 2026-10-21, incremento 3 da V4.0; EDR-059 e EDR-060 acrescentados em 2026-10-22, incremento 4 da V4.1; EDR-061 a EDR-063 acrescentados e EDR-034 decidido em 2026-10-23, incremento 5 da V4.2, e EDR-060 item 8 (x) resolvido e (xi) acrescentado; EDR-064 a EDR-066 acrescentados em 2026-10-28, incremento 6; EDR-067 acrescentado em 2026-11-02, modelo estático de pneu, PR #25; EDR-068 e EDR-069 acrescentados em 2026-10-29, incremento 7, sendo o EDR-069 o antigo EDR-067 desta branch, renumerado em 2026-11-02 por colisão com o do PR #25; EDR-070 acrescentado em 2026-11-09, incremento 8, parte 8b, V4.4, e item 5 acrescentado ao EDR-066; EDR-071 acrescentado em 2026-11-03, pneu com variação de pressão; EDR-075 acrescentado em 2026-11-12, pneu-1, estudo de sensibilidade e arrasto induzido; EDR-072 a EDR-074 acrescentados como PROPOSED em 2026-11-30, incremento 9, parte 9b, e triagem dos EDR-023, 024, 033, 036 e 040). **Estado do documento:** em construção; mantido a cada decisão relevante.
 **Escopo:** registra as decisões de engenharia tomadas (ou pendentes) nas conversas do projeto, com rastreabilidade para artefatos, parâmetros e testes. **Não substitui** o Engineering Standard, o registro de versões, as fichas de validação nem a documentação técnica: conecta-os.
 
 ## 1. Convenções e governança
@@ -33,7 +33,7 @@
 
 ## 2. Índice
 
-Total: 72 registros. APPROVED: 29 · APPROVED_WITH_CONDITIONS: 10 · AWAITING_DECISION: 5 · IMPLEMENTED: 6 · PENDING_CONFIRMATION: 1 · PROPOSED: 0 · REOPENED: 1 · SUPERSEDED: 1 · VERIFIED: 19 (contagem conferida contra a tabela em 2026-10-22; EDR-060 aprovado no mesmo dia; em 2026-10-23, EDR-034 passou de AWAITING_DECISION a APPROVED e EDR-061 a EDR-063 entraram como APPROVED; em 2026-10-28, EDR-064 a EDR-066 entraram como IMPLEMENTED, PROPOSED e AWAITING_DECISION; na revisão final do incremento 6, em 2026-10-28, EDR-064 e EDR-065 passaram a AWAITING_DECISION: as decisões do controlador e a tolerância aguardam o usuário no PR; em 2026-10-29, EDR-068 entrou como IMPLEMENTED, incremento 7, Task 1, e EDR-069 como PROPOSED, Task 2; em 2026-11-02, EDR-067 (modelo estático de pneu, PR #25, vindo da main) entrou como APPROVED_WITH_CONDITIONS, e o EDR-067 desta branch, do raio do skidpad, foi renumerado para EDR-069; ainda em 2026-11-02, no passo do usuário entre a 7a e a 7b, EDR-069 passou de PROPOSED a APPROVED e o item 2 do EDR-065 foi decidido; em 2026-11-09, com o item 3, o EDR-065 passou de AWAITING_DECISION a APPROVED, e o EDR-066 (aprovado em 2026-11-03, implementado na V4.3) passou a IMPLEMENTED no índice; em 2026-11-09, EDR-064 passou de AWAITING_DECISION a APPROVED no índice, igual ao corpo (usuário); em 2026-11-09, EDR-070 entrou como IMPLEMENTED, incremento 8, parte 8b; em 2026-11-11, EDR-064 (de APPROVED) e EDR-070 (de IMPLEMENTED) passaram a VERIFIED com a suíte única do incremento 8; em 2026-11-11, na integração da main na branch do pneu com pressão, EDR-071 (aprovado em 2026-11-03) entrou como APPROVED; em 2026-11-11, EDR-071 passou de APPROVED a VERIFIED com a suíte do pneu com pressão; em 2026-11-12, EDR-075 entrou como IMPLEMENTED, pneu-1)
+Total: 75 registros. APPROVED: 29 · APPROVED_WITH_CONDITIONS: 10 · AWAITING_DECISION: 5 · IMPLEMENTED: 6 · PENDING_CONFIRMATION: 1 · PROPOSED: 3 · REOPENED: 1 · SUPERSEDED: 1 · VERIFIED: 19 (contagem conferida contra a tabela em 2026-10-22; EDR-060 aprovado no mesmo dia; em 2026-10-23, EDR-034 passou de AWAITING_DECISION a APPROVED e EDR-061 a EDR-063 entraram como APPROVED; em 2026-10-28, EDR-064 a EDR-066 entraram como IMPLEMENTED, PROPOSED e AWAITING_DECISION; na revisão final do incremento 6, em 2026-10-28, EDR-064 e EDR-065 passaram a AWAITING_DECISION: as decisões do controlador e a tolerância aguardam o usuário no PR; em 2026-10-29, EDR-068 entrou como IMPLEMENTED, incremento 7, Task 1, e EDR-069 como PROPOSED, Task 2; em 2026-11-02, EDR-067 (modelo estático de pneu, PR #25, vindo da main) entrou como APPROVED_WITH_CONDITIONS, e o EDR-067 desta branch, do raio do skidpad, foi renumerado para EDR-069; ainda em 2026-11-02, no passo do usuário entre a 7a e a 7b, EDR-069 passou de PROPOSED a APPROVED e o item 2 do EDR-065 foi decidido; em 2026-11-09, com o item 3, o EDR-065 passou de AWAITING_DECISION a APPROVED, e o EDR-066 (aprovado em 2026-11-03, implementado na V4.3) passou a IMPLEMENTED no índice; em 2026-11-09, EDR-064 passou de AWAITING_DECISION a APPROVED no índice, igual ao corpo (usuário); em 2026-11-09, EDR-070 entrou como IMPLEMENTED, incremento 8, parte 8b; em 2026-11-11, EDR-064 (de APPROVED) e EDR-070 (de IMPLEMENTED) passaram a VERIFIED com a suíte única do incremento 8; em 2026-11-11, na integração da main na branch do pneu com pressão, EDR-071 (aprovado em 2026-11-03) entrou como APPROVED; em 2026-11-11, EDR-071 passou de APPROVED a VERIFIED com a suíte do pneu com pressão; em 2026-11-12, EDR-075 entrou como IMPLEMENTED, pneu-1; em 2026-11-30, EDR-072 a EDR-074 entraram como PROPOSED, incremento 9, parte 9b, Task 14, e a triagem dos EDR-023, 024, 033, 036 e 040 acrescentou a cada um a linha "Triagem" sem mudar o status; a contagem foi refeita contra a tabela do índice nesta data)
 
 | ID | Título | Status |
 |---|---|---|
@@ -108,6 +108,9 @@ Total: 72 registros. APPROVED: 29 · APPROVED_WITH_CONDITIONS: 10 · AWAITING_DE
 | EDR-069 | Centro de curva único, raio do skidpad e decomposição do inc. 7 | APPROVED |
 | EDR-070 | Fundação parte 2: V4.4 com as fórmulas das abas 03 a 14 por nome | VERIFIED |
 | EDR-071 | Pneu com variação de pressão: interpolação rotulada de saídas, comparação e escolha | VERIFIED |
+| EDR-072 | Física do K: parcela de tração e escolha do estudo | PROPOSED |
+| EDR-073 | Coerência completa: malha fechada, custo, efeito no objetivo e motivos do NÃO AVALIÁVEL | PROPOSED |
+| EDR-074 | Regulamento 2027 como dado; fecha a condição do EDR-069 | PROPOSED |
 | EDR-075 | pneu-1: estudo de sensibilidade do pneu e arrasto induzido | IMPLEMENTED |
 
 ## 3. Decisões que dependem do usuário (agora)
@@ -119,6 +122,9 @@ Total: 72 registros. APPROVED: 29 · APPROVED_WITH_CONDITIONS: 10 · AWAITING_DE
 - **EDR-033** (AWAITING_DECISION): Escopo de AD/AS e anti-lift (frenagem regenerativa)
 - **EDR-036** (AWAITING_DECISION): Decisão C — IDs para camber e toe estáticos (referência e calculado)
 - **EDR-040** (AWAITING_DECISION): Formato do dataset de pneu e origem (OptimumTire 2)
+- **EDR-072** (PROPOSED): Física do K: parcela de tração; a escolha da forma depende do estudo do K (S3) e é do usuário
+- **EDR-073** (PROPOSED): Coerência completa: malha fechada, custo, efeito no objetivo e motivos do NÃO AVALIÁVEL
+- **EDR-074** (PROPOSED): Regulamento 2027 como dado; aprová-lo fecha a condição do EDR-069 (a pergunta do D6 sobre pontos vai junto)
 - **EDR-065** (APPROVED): Tolerância da escada de hipóteses e regra do NEUTRO (valor e regra são do usuário)
 - **EDR-066** (IMPLEMENTED): Achados da escada sobre as fórmulas de Ackermann e de Fx exigido da planilha
 - **EDR-069** (APPROVED): Centro de curva único e raio do skidpad; D4, D5 e D6 aprovadas pelo usuário em 2026-11-02
@@ -599,6 +605,7 @@ Impactos: Standard (novas fichas), Data Contract §6 (campos com unidade e prove
 - **Dependencies:** EDR-005, EDR-036
 - **Approval_Conditions:** Resolver as 4 inconsistências antes de qualquer congelamento.
 - **Reopening_Criteria:** —
+- **Triagem (2026-11-30, inc. 9):** aguarda a decisão de IDs pelo usuário; reabre no passo do usuário do inc. 9 (Task 15), com a recomendação pronta. Status inalterado.
 - **Related_Decisions:** EDR-005, EDR-020, EDR-036
 - **Source_Conversation_or_Document:** Prompt D1; auditoria V2.1
 
@@ -619,6 +626,7 @@ Impactos: Standard (novas fichas), Data Contract §6 (campos com unidade e prove
 - **Dependencies:** EDR-001, EDR-008
 - **Approval_Conditions:** Congelar só após importação real que cubra campos, unidades, coordenadas, transformações, completude, regras geométricas e proveniência; achados corrigidos e registrados.
 - **Reopening_Criteria:** Qualquer falha na importação real.
+- **Triagem (2026-11-30, inc. 9):** aguarda a primeira importação real do CAD; reabre com o export do OptimumKinematics ou do Fusion do T11. Status inalterado.
 - **Related_Decisions:** EDR-001, EDR-008, EDR-020
 - **Source_Conversation_or_Document:** Prompt D2; auditoria V2.1
 
@@ -799,6 +807,7 @@ Impactos: Standard (novas fichas), Data Contract §6 (campos com unidade e prove
 - **Dependencies:** EDR-026
 - **Approval_Conditions:** Dados reais de powertrain e freio da equipe.
 - **Reopening_Criteria:** —
+- **Triagem (2026-11-30, inc. 9):** aguarda os dados de trem de força e de freio do T11; reabre quando o split hidráulico/regenerativo estiver definido. Status inalterado.
 - **Related_Decisions:** EDR-010, EDR-026
 - **Source_Conversation_or_Document:** Prompt 8.2
 
@@ -859,6 +868,7 @@ Impactos: Standard (novas fichas), Data Contract §6 (campos com unidade e prove
 - **Dependencies:** EDR-023, EDR-030
 - **Approval_Conditions:** D1 resolvido; autorização explícita.
 - **Reopening_Criteria:** —
+- **Triagem (2026-11-30, inc. 9):** aguarda o EDR-023 resolvido; reabre no passo do usuário do inc. 9 (Task 15). Status inalterado.
 - **Related_Decisions:** EDR-023, EDR-030
 - **Source_Conversation_or_Document:** Prompts D7/Decisão C
 
@@ -939,6 +949,7 @@ Impactos: Standard (novas fichas), Data Contract §6 (campos com unidade e prove
 - **Dependencies:** EDR-015
 - **Approval_Conditions:** Escolha do formato e dataset real.
 - **Reopening_Criteria:** —
+- **Triagem (2026-11-30, inc. 9):** aguarda o dataset real e a escolha do formato; reabre quando o pneu do T11 for escolhido. Status inalterado.
 - **Related_Decisions:** EDR-015, EDR-037, EDR-039
 - **Source_Conversation_or_Document:** Mensagem do usuário (2026-10-12)
 
@@ -1743,6 +1754,81 @@ Impactos: Standard (novas fichas), Data Contract §6 (campos com unidade e prove
 - **Related_Decisions:** EDR-015, EDR-039, EDR-067 (o item 6 é emendado por este registro).
 - **Source_Conversation_or_Document:** Spec `docs/superpowers/specs/2026-11-02-pneu-estado-design.md`, commits b889db9 e 9aa73d3; conversa de 2026-11-02 a 2026-11-03 com dois conselhos (padrão, 4 assentos; leve, 3 assentos); "Autorizo" (2026-11-03). O número 071 foi autorizado pelo usuário em 2026-11-09 (o 070 previsto passou ao incremento 8).
 
+### EDR-072 — Física do K: parcela de tração e escolha do estudo
+
+- **Date:** 2026-11-30
+- **Status:** PROPOSED (2026-11-30; rascunho da parte 9b, Task 14; o estudo `docs/inc9/estudo-k-tracao.md` é de outra sessão, a S3, e ainda não existe; nenhuma forma foi escolhida; Validation = NOT_VALIDATED). A decisão é do usuário, no passo entre a 9b e a 9c (Task 15).
+- **Context:** O K da planilha (gradiente de subesterço, 16_EQUILIBRIO) sai sem compliance, sem torque de alinhamento e sem a força de tração. A escada do inc. 6 mostra o tamanho do que falta: a linha "planilha V4.3" difere da linha `todas` em ΔK = +1,57 °/g (`docs/inc6/escada-caso-sintetico.md`). O usuário decidiu, em 2026-11-11 (D3 da spec do inc. 9), seguir pelo caminho A: a parcela de força de tração do Gillespie (p. 223-224, eq. 6-62 em diante), com o Fx do arrasto e da resistência ao rolamento e a perda de rigidez lateral do pneu em forma fechada. A forma da perda de rigidez fica para um estudo.
+- **Question:** Que forma da parcela de tração entra no oráculo do K (e, no passo seguinte, na planilha V5.0): só a componente direta do Fx, ou a direta mais a perda de rigidez lateral do pneu traseiro com o Fx?
+- **Alternatives:** (i) só a parcela direta (componente lateral do Fx, eq. 6-67 do Gillespie: subesterço quando Fx_r > 0 num RWD); (ii) direta mais a perda de rigidez lateral pelo peso combinado do próprio PAC2002 (G_yκ, com os coeficientes do `.tir` em uso; só vale se esses coeficientes existirem no arquivo, porque a p. 299 do Gillespie é qualitativa e não dá equação. A parcela de perda de rigidez é a do efeito de sobresterço; a parcela direta, da eq. 6-67, é de subesterço com Fx_r > 0 num RWD); (iii) manter o K sem tração, o que o D3 do usuário já afastou. Cada alternativa mantém o rótulo do K honesto sobre o que ficou de fora.
+- **Decision:** PENDENTE do estudo e do usuário. Já fixado pela spec (§4.2, C2) e pelo plano (D1): função nova (`k_com_tracao`) em `python/equilibrio_linear.py`, sem mexer em `ParcelasK` e `parcelas_k` (os 18 checks do equilíbrio linear não mudam); o Fx traseiro vem de `equilibrio.fx_exigido_traseira` na forma v43, nunca de uma conta reescrita; o Fx dianteiro é −Crr·W_f; tração na traseira (RWD, a confirmar para o T11); CdA e Crr vazios por padrão dão o resultado da V4.4; o K com a parcela é secante no a_y do skidpad (o Fx cresce com a_y), não derivada em a_y → 0, e o rótulo diz isso; o rótulo novo é "sem compliance e torque de alinhamento; tração por aproximação (Gillespie p. 223-224)". **Critério de escolha do estudo (spec §4.2):** a forma não inverte o veredito (EDR-065, item 3) e, entre as que passam, a mais próxima do Python completo, com a mais simples em caso de empate. Se nenhum eixo satura no caso, o critério do veredito sai "sem sinal" e a escolha é a forma (i). O ΔK restante é informação, sem tolerância. Se a parcela for desprezível perante a incerteza das entradas, o estudo diz isso, e ela entra assim mesmo.
+- **Rationale:** A tração é a maior parcela física que o K da planilha ignora, e o Python completo (o MMM) já a contém. Uma função à parte preserva os testes existentes e deixa a comparação com o Python completo como regressão. O estudo existe para não escolher a forma pela intuição: as duas parcelas têm sinais opostos (a direta subesterça, a perda de rigidez sobresterça), de modo que a soma pode ficar menor do que cada uma.
+- **Evidence:** Spec `docs/superpowers/specs/2026-11-11-inc9-v5-0-coerencia-design.md` §4.2 e C2 (seção 11); plano `docs/superpowers/plans/2026-11-11-inc9-v5-0-coerencia.md` (D1); `docs/inc6/escada-caso-sintetico.md` (ΔK = +1,57 °/g da linha "planilha V4.3"); `docs/pneu/sensibilidade-e-arrasto.md` (arrasto induzido, EDR-075); Gillespie, p. 223-224 e p. 299. O estudo `docs/inc9/estudo-k-tracao.md` está **a produzir (S3)**: nenhum resultado dele consta aqui.
+- **Assumptions:** RWD com o motor no chassi, atrás (a confirmar para o T11); CdA e Crr sem fonte do T11 ficam "a confirmar", com Origem; os coeficientes combinados do `.tir` existem e valem para o pneu do caso (a verificar no estudo). Nota do controlador (2026-11-30): CdA (16_EQUILIBRIO B13) e Crr (B14) **já existem na V4.4** como entradas, usadas pela chave h9; a C8 da spec, que os chama de "entradas novas", precisa ser revista no passo do usuário (Task 15). Só o "valor real do setup" (EDR-073) é entrada nova de fato.
+- **Consequences:** Se aprovada, a V5.0 ganha o K com tração por aproximação no bloco de física (`passe_fisica`), com SUS novos propostos só no passo do usuário (por volta de SUS-1012 a 1015). O relatório da escada da V5.0 (`docs/inc9/escada-v5.md`) mostra a diferença restante contra o Python completo. Se o usuário recusar a parcela, o K fica como na V4.4 e o rótulo não muda.
+- **Affected_Artifacts:** `python/equilibrio_linear.py` (função nova); `docs/inc9/estudo-k-tracao.md` (a produzir, S3); `tools/estudo_k_tracao.py`; `docs/inc9/escada-v5.md`; planilha V5.0 (16_EQUILIBRIO, passe_fisica).
+- **Affected_Tests:** TC-KTR-001 a 003 (propostos: sinais das parcelas, vazio = V4.4, ponto de avaliação); a criar no plano.
+- **Dependencies:** EDR-057, EDR-060, EDR-064, EDR-065, EDR-066, EDR-069, EDR-075.
+- **Approval_Conditions:** Estudo do K concluído e revisado; o usuário escolhe a forma no passo do usuário (Task 15), com a revisão da C8 (CdA e Crr já existem na V4.4); SUS autorizados nesse passo.
+- **Reopening_Criteria:** O estudo mostrar que a parcela inverte o veredito nas duas formas; a forma (ii) depender de coeficientes que o `.tir` não tem; chegar um caso do T11 com o eixo saturando (o estudo deve ser refeito); o T11 não ser RWD.
+- **Related_Decisions:** EDR-057, EDR-060, EDR-064, EDR-065, EDR-066, EDR-073.
+- **Source_Conversation_or_Document:** Spec do inc. 9 (§4.2, D3, C2 e C8) e plano (D1), usuário e controlador, 2026-11-11; ajuste de 2026-11-30 (numeração dos EDRs).
+
+
+### EDR-073 — Coerência completa: malha fechada, custo, efeito no objetivo e motivos do NÃO AVALIÁVEL
+
+- **Date:** 2026-11-30
+- **Status:** PROPOSED (2026-11-30; rascunho da parte 9b, Task 14; nada implementado nem aprovado pelo usuário; Validation = NOT_VALIDATED). A decisão é do usuário, no passo entre a 9b e a 9c (Task 15).
+- **Context:** O estado de coerência de cada ficha de meta (`metas.estado_coerencia`, EDR-061) tem hoje três regras: vocabulário, sobredeterminação e TBD. A spec da V4.0 (§4.4 e §5, itens 1c, 4, 5, 6 e 9) previu três regras que ficaram para depois: malha fechada, custo do comportamento e efeito no objetivo. O inc. 9 as traz.
+- **Question:** Como o estado de coerência passa a usar o valor real do setup, o custo do comportamento e o efeito no objetivo, sem inventar tolerância nem pontuação?
+- **Alternatives:** (a) só a malha fechada, deixando custo e efeito para depois; (b) as três regras, na ordem de precedência abaixo das existentes; (c) efeito no objetivo em pontos do skidpad no lugar de segundos (recusada na D6: a fórmula de pontos usa o T_min da prova, que a planilha não tem; ver a pergunta registrada no EDR-074).
+- **Decision:** Proposta (b), pela spec §4.3 e C4 a C6:
+  1. **Malha fechada (item 6).** Campo novo na ficha, "valor real do setup" (mola de catálogo, barra disponível). Preenchido: o valor volta ao modelo direto e a ficha mostra o resíduo (grandeza resultante com o valor real menos o target). Resíduo fora da tolerância numérica é CONFLITO, com o motivo "resíduo da malha fechada". Campo vazio é NÃO AVALIÁVEL ("sem valor real do setup"). COERENTE só com o resíduo dentro da tolerância.
+  2. **Custo (itens 1c, 4 e 5).** O custo do comportamento já calculado na 20_EQ_TROCA entra no estado das fichas de equilíbrio. Custo positivo sem EDR é CONFLITO ("custo sem justificativa"); com EDR aprovado, COMPROMISSO DECLARADO. O limiar continua só por EDR ("limiar não definido").
+  3. **Efeito no objetivo (D6).** Cada ficha de equilíbrio mostra o Δt do skidpad do acerto atual contra o acerto neutro, em segundos, com o R da 24_CURVA. Informativo: não muda o estado.
+  4. **Dois motivos de NÃO AVALIÁVEL (C4).** O vocabulário continua fechado; o motivo distingue "meta sem valor ou papel (TBD)" de "sem valor real do setup", e a 14_DASHBOARD mostra a contagem por motivo, para o painel não ficar igual em toda ficha.
+  5. **Δt rotulado (C5).** A célula do efeito leva "DEMONSTRATIVO (R provisório da 24_CURVA)" na própria célula e mostra também o Δt em %. "Acerto neutro" é o cruzamento das saturações na tabela de troca (spec da V4.0 §5, item 4), não K = 0.
+  6. **Tolerância do resíduo (C6).** Fixada por método, não escolhida: a resolução numérica do modelo, medida por refinamento da grade, como no EDR-056. O plano diz qual grade e qual caso.
+  7. **Ficha-exemplo.** `docs/metas/ficha-exemplo.md`, didática e rotulada DEMONSTRATIVA, preenchida com a TARGET-003 (λ_f), mostrando os quatro estados.
+- **Rationale:** Sem a malha fechada, uma meta "coerente" só diz que os números da meta combinam entre si, não que o setup físico a cumpre. O custo e o efeito no objetivo ligam o painel de metas ao que a 20_EQ_TROCA e a 24_CURVA já calculam, sem criar modelo novo. Segundos (e não pontos) mantêm o resultado livre de qualquer T_min ou T_max sem fonte.
+- **Evidence:** Spec do inc. 9 §4.3, C4, C5 e C6 (seção 11); spec da V4.0 `docs/superpowers/specs/2026-10-20-v4-0-metas-equilibrio-design.md` §4.4 e §5; EDR-061 (processo de metas); EDR-056 (método de refinamento da grade). Nenhum teste rodado: ainda não há código.
+- **Assumptions:** O custo da 20_EQ_TROCA e o R da 24_CURVA existem e valem como estão na V4.4; o R é provisório e o efeito é DEMONSTRATIVO até haver o traçado do T11. O valor real do setup chega da equipe (mola e barra de catálogo); célula nova vazia não é conflito na migração (C8).
+- **Consequences:** Se aprovada, `metas.estado_coerencia` ganha as três regras no bloco de coerência da V5.0 (`passe_estrutura` para a estrutura sem valor novo e `passe_fisica` para o que muda valor, C1), a ficha ganha o campo "valor real do setup" como entrada com nome em `data/nomes_V5_0.csv`, e a 14_DASHBOARD ganha a contagem por motivo. SUS novos só no passo do usuário.
+- **Affected_Artifacts:** `python/metas.py`; `python/aba_metas.py`; `docs/metas/ficha-exemplo.md`; planilha V5.0 (03_TARGETS, 14_DASHBOARD, 20_EQ_TROCA, 24_CURVA); `data/nomes_V5_0.csv`.
+- **Affected_Tests:** TC-COE-001 a 004 (propostos: malha fechada, custo, motivos, efeito no objetivo); a criar no plano.
+- **Dependencies:** EDR-056, EDR-060, EDR-061, EDR-065, EDR-069, EDR-072, EDR-074.
+- **Approval_Conditions:** O usuário aprova no passo do usuário (Task 15); a resposta à pergunta do D6 (segundos ou também pontos) fica registrada no EDR-074.
+- **Reopening_Criteria:** A medida da tolerância do resíduo não separar o resíduo numérico do físico; a equipe pedir pontos no lugar de segundos; o EDR-065 mudar a regra do NEUTRO (muda o "acerto neutro"); o T11 trazer o traçado real do enduro ou do skidpad.
+- **Related_Decisions:** EDR-056, EDR-061, EDR-065, EDR-069, EDR-072, EDR-074.
+- **Source_Conversation_or_Document:** Spec do inc. 9 (§4.3, D6, C4 a C6, C8), usuário e controlador, 2026-11-11; ajuste de 2026-11-30 (numeração dos EDRs).
+
+
+### EDR-074 — Regulamento 2027 como dado; fecha a condição do EDR-069
+
+- **Date:** 2026-11-30
+- **Status:** PROPOSED (2026-11-30; rascunho da parte 9b, Task 14; os valores já estão em `data/regulamento.csv` e testados, mas o registro aguarda a aprovação do usuário no passo entre a 9b e a 9c; Validation = NOT_VALIDATED).
+- **Context:** O T11 compete na Formula SAE Brasil 2027 (D2 do usuário, 2026-11-11). A FSAE Brasil não tem regulamento próprio: usa as FSAE Rules da SAE International e publica um Addendum, um Handbook e um Dynamic Events Procedures, com o Addendum prevalecendo onde muda a regra base (D5). A spec previa o rascunho das Rules 2027 como fonte provisória. Em 2026-11-30, antes do download, a versão final já estava publicada. O EDR-069 deixou uma condição pendente: "falta conferir o regulamento da FSAE Brasil no inc. 9".
+- **Question:** Que documentos valem como fonte do regulamento, como seus valores entram no código e na planilha, e a conferência do skidpad fecha a condição do EDR-069?
+- **Alternatives:** (a) continuar com as Rules 2026 e os valores digitados na planilha; (b) usar o rascunho das Rules 2027; (c) usar a versão final das Rules 2027 mais os documentos FSAEB 2026 como provisórios, com os valores em `data/regulamento.csv` lidos por nome (C7), citando o nome e não o valor nos textos. Escolhida a (c).
+- **Decision:** Proposta (c).
+  1. **Documentos** (`docs/regulamento/fontes-2027.md`, com URL, versão, data, tamanho e SHA-256): Formula SAE Rules 2027, Version 1.0 (1 Sept 2026), **FINAL**, que substituiu o rascunho (condição 2 da A3 do plano); FSAEB 2026 Rules Addendum V1.3, Handbook V2.1 e Dynamic Events Procedures 2026, **PROVISÓRIOS** até a FSAEB publicar a edição 2027 de cada um. Os PDFs ficam em `references/regulamento/`, fora do Git.
+  2. **Dado, não texto (C7).** Os valores usados vão a `data/regulamento.csv` (valor, unidade, documento, edição, regra, página, PROVISÓRIO ou FINAL), lidos por nome. A troca pela edição 2027 da FSAEB vira edição do CSV e regeneração. TC-REG-001 e 002 (`tests/test_regulamento.py`) conferem o CSV contra a nota de fontes e a leitura por nome.
+  3. **Conferência da D.10 (`docs/regulamento/conferencia-d10.md`).** Os diâmetros de 15,25 m e 21,25 m e a faixa de 3,0 m não diferem da 24_CURVA (B5 e B6) nem do `python/skidpad.py`. O texto de 2027 confirma o lado dos cones que o EDR-069 supôs: os cones ficam por dentro do círculo interno, e a faixa começa nele. Nada foi corrigido; cada diferença de texto virou bloco candidato para o passo do usuário (B-REGULAMENTO).
+  4. **Condição do EDR-069.** A conferência atende "falta conferir o regulamento da FSAE Brasil no inc. 9". A condição pode ser fechada quando o usuário aprovar este EDR; **o status do EDR-069 não muda aqui.**
+  5. **Pontos máximos.** O Addendum (BR.2.3, p. 5) substitui a D.1.1 das Rules: dá 90, 75, 120, 100 e 230 para as cinco provas dinâmicas (soma 615) no lugar de 100, 75, 125, 100 e 275 (soma 675); os 1000 pontos do Addendum são o total geral, que inclui as provas estáticas. O skidpad vale 75 de 1000 no total geral nas duas tabelas. As chaves `pontos_max_*` vêm do Addendum e ficam PROVISÓRIAS.
+- **Rationale:** Valor de regulamento sem fonte rastreável é o que a regra "nada de valor sem fonte" proíbe. Num CSV com documento, edição, regra e página, a troca de edição deixa de exigir caça de números nos textos da planilha, e o teste acusa chave sem fonte ou fonte sem chave.
+- **Evidence:** `docs/regulamento/fontes-2027.md`; `docs/regulamento/conferencia-d10.md`; `data/regulamento.csv`; `tests/test_regulamento.py` (TC-REG-001 e 002); Rules 2027 V1.0, D.10.1.1 (p. 137-138), D.10.1.2 (p. 138), D.10.3.1 e D.10.4.1 (p. 139); Addendum V1.3, BR.1.3 e BR.2.3. Citação curta: "Tmax - 125% of Tmin" (D.10.4.1).
+- **Assumptions:** O Addendum de 2026 vale como proxy do de 2027 até sair o novo. A figura do diagrama da D.10.1 não foi vista; a posição dos cones vem só do texto. As Rules 2026 não foram baixadas. A tabela de coeficientes A ajustados do Addendum é figura no PDF e não foi lida.
+- **Consequences:** Pendências abertas, todas para o usuário ou para a FSAEB: (1) **penalidade por cone**: 0,125 s nas Rules 2027 (D.10.3.1, usada no CSV) contra 0,25 s no Dynamic Events Procedures 2026; a confirmar quando sair o documento de 2027; (2) **pergunta do D6**: como o Tmax é 125 % do Tmin, os pontos dependem só de Tyour/Tmin e podem sair sem Tmax inventado, mas o Tmin é o melhor tempo dos concorrentes, que a planilha não tem; o efeito no objetivo continua em segundos, ou passa a mostrar pontos com um Tmin de referência digitado e rotulado como estimativa (recomendação do controlador no arquivo da conferência); (3) a 02_REQUIREMENTS cita "FSAE Rules 2026 V1.0" e não foi conferida contra as Rules 2027 (candidato a `B-TEXTOS`); (4) a nota sobre o tempo da prova (média dos dois sentidos, D.10.4.1) e a leitura de B5 e B6 por nome são blocos candidatos, sem valor novo.
+- **Affected_Artifacts:** `data/regulamento.csv`; `docs/regulamento/fontes-2027.md`; `docs/regulamento/conferencia-d10.md`; `tests/test_regulamento.py`; planilha V5.0 (24_CURVA B5, B6, F5, F6, e a observação do tempo da prova); `docs/inc9/passo-usuario.md`.
+- **Affected_Tests:** TC-REG-001 e 002 (`tests/test_regulamento.py`).
+- **Dependencies:** EDR-062, EDR-069.
+- **Approval_Conditions:** O usuário aprova este EDR e responde à pergunta do D6 no passo do usuário (Task 15); a penalidade por cone fica "a confirmar" até haver o documento de 2027 da FSAEB.
+- **Reopening_Criteria:** A FSAEB publicar o Addendum, o Handbook ou o Dynamic Events Procedures de 2027; as Rules 2027 receberem uma errata na D.10 ou na D.1.1; a figura da D.10.1 mostrar a posição dos cones de outro modo; o T11 mudar de competição.
+- **Related_Decisions:** EDR-062, EDR-069, EDR-073.
+- **Source_Conversation_or_Document:** Spec do inc. 9 (§4.1, D2, D5, D6 e C7); plano (A3, aprovação prévia de 2026-11-11); conferência da D.10 e nota de fontes, 2026-11-30 (Tasks 5 e 6).
+
+
 ### EDR-075 — pneu-1: estudo de sensibilidade do pneu e arrasto induzido
 
 - **Date:** 2026-11-12
@@ -1852,6 +1938,9 @@ Impactos: Standard (novas fichas), Data Contract §6 (campos com unidade e prove
 | EDR-069 | SUS-1009, SUS-1010, SUS-1011 | python/skidpad.py; python/equilibrio.py; python/escada.py; tools/rodar_testes.py; spec e plano do inc. 7. | TC-SKP-001, 002 |
 | EDR-070 | — | excel/FSAE_EV_Suspension_Fase1_V4_4.xlsx; python/reescrita_nomes.py; python/nomes_v4_4.py; python/gerar_v4_4.py; python/viva.py; data/nomes_V4_4.csv; tools/comparar_planilhas.py; tools/rodar_testes.py; docs/registro-de-versoes-V4_4.md; docs/registro-de-versoes-V4_4-celulas.md; CLAUDE.md. | TC-WB44-001..006, mutação da planilha V4.4 (4) |
 | EDR-071 | — | python/tire_pressure.py; python/comparacao_pressao.py; python/tire_model_static.py; tools/relatorio_pressao.py; tools/rodar_testes.py. | TC-TIRE-011 a TC-TIRE-023 (tests/test_tire_pressure.py) |
+| EDR-072 | — | python/equilibrio_linear.py (função nova da parcela de tração); docs/inc9/estudo-k-tracao.md (a produzir, S3); planilha V5.0 (passe_fisica); spec e plano do inc. 9. | TC-KTR-001 a 003 (propostos) |
+| EDR-073 | — | python/metas.py (estado_coerencia); docs/metas/ficha-exemplo.md; planilha V5.0 (03_TARGETS, 14_DASHBOARD, 20_EQ_TROCA, 24_CURVA); spec e plano do inc. 9. | TC-COE-001 a 004 (propostos) |
+| EDR-074 | — | data/regulamento.csv; docs/regulamento/fontes-2027.md; docs/regulamento/conferencia-d10.md; tests/test_regulamento.py; planilha 24_CURVA (B5, B6, F5, F6, candidatos). | TC-REG-001, 002 (tests/test_regulamento.py) |
 | EDR-075 | — | python/caso_pneu1.py; python/sensibilidade_pneu.py; tools/relatorio_pneu1.py; tools/capturar_caso_pneu1.py; data/casos/caso_pneu1_demonstrativo.json; docs/pneu/sensibilidade-e-arrasto.md; CLAUDE.md. | TC-SEN-001 a 008, 010 a 022 e 012b (tests/test_sensibilidade_pneu.py); TC-SEN-009 (tests/test_caso_pneu1_equivalencia.py) |
 
 ## 7. Mapa EDR ↔ DR (planilha) ↔ DEC (arquitetura)
