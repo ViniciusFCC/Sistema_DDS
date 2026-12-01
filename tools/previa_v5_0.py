@@ -143,11 +143,53 @@ def forma_unica(f: str, uso: Counter | None = None) -> str:
             raise ValueError(f"IF da chave com {len(args)} argumentos: {f[:120]}")
         a = args[1]
         antes = f[m.start() - 1] if m.start() > 0 else "="
-        depois = f[j + 1] if j + 1 < len(f) else ""
-        precisa = (antes in "+-*/&^" or depois in "*/^&") and re.search(r"[+\-*/&^<>=]", a)
+        depois = f[j + 1] if j + 1 < len(f) else ")"
+        # Sem parênteses só quando o IF é um argumento inteiro ou a fórmula inteira: antes "=", "(" ou ",", e depois ")"
+        # ou ",". Qualquer operador vizinho (inclusive +, −, & e comparações) pede parênteses se A tiver operador
+        # (revisão do PR #47: "IF(c,a>b,0)+1" não pode virar "a>b+1").
+        solto = (antes in "(," or (antes == "=" and m.start() <= 1)) and depois in "),"
+        precisa = not solto and re.search(r"[+\-*/&^<>=]", a)
         f = f[:m.start()] + (f"({a})" if precisa else a) + f[j + 1:]
         uso["IF da chave pelo ramo 1"] += 1
     return f
+
+
+# Autoteste da reescrita (revisão do PR #47): textos com aspas, COUNTIF, AND aninhado, precedência e as duas chaves.
+# Roda antes de cada prévia; a prova de valor contra o Excel é o TC-WB50-005, na 9c.
+_H2, _H9 = CHAVE_H2V, CHAVE_H9V
+CASOS_AUTOTESTE = (
+    (f'=IF({_H9}=1,"a,b)",C1)', '="a,b)"'),
+    (f'=IF({_H9}=1,"diz ""oi)""",C1)', '="diz ""oi)"""'),
+    (f'=COUNTIF(A1:A9,"<>"&B1)+IF({_H9}=1,1,0)', '=COUNTIF(A1:A9,"<>"&B1)+1'),
+    (f'=IF(AND(COUNTIF(A1:A9,"x")>0,{_H9}=1),1,2)', '=IF(AND(COUNTIF(A1:A9,"x")>0),1,2)'),
+    (f'=AND(AND({_H9}=1,X1),Y1)', '=AND(AND(X1),Y1)'),
+    (f'=IF(AND({_H9}=1),1,2)', '=IF(TRUE,1,2)'),
+    (f'=AND({_H9}=1,OR(A1,B1))*2', '=OR(A1,B1)*2'),
+    (f'=IF({_H9}=1,"a"&"b","c")+1', '=("a"&"b")+1'),
+    (f'=IF({_H9}=1,A1>B1,0)+1', '=(A1>B1)+1'),
+    (f'=X1=IF({_H9}=1,A1=B1,0)', '=X1=(A1=B1)'),
+    (f'=IF({_H2}=1,IF({_H9}=1,A1,B1),C1)', '=A1'),
+    (f'=IF({_H9}=1,A1+B1,0)', '=A1+B1'),
+    (f'=SUM(IF({_H9}=1,A1+B1,0),C1)', '=SUM(A1+B1,C1)'),
+)
+
+
+def autoteste() -> list[str]:
+    """Falhas da reescrita nos casos dirigidos (lista vazia = tudo certo)."""
+    falhas = []
+    for entrada, esperado in CASOS_AUTOTESTE:
+        uso: Counter = Counter()
+        saida = forma_unica(entrada, uso)
+        citacoes = sum(entrada.count(c) for c in CHAVES)
+        regras = uso["AND sem o termo da chave"] + uso["IF da chave pelo ramo 1"]
+        if saida != esperado or regras != citacoes:
+            falhas.append(f"{entrada} -> {saida} (esperado {esperado}; regras {regras}, citações {citacoes})")
+    try:
+        forma_unica(f"=IF({_H9}=1,1)")
+        falhas.append("IF da chave com 2 argumentos não levantou ValueError")
+    except ValueError:
+        pass
+    return falhas
 
 
 def _b48(f: str) -> str:
@@ -176,7 +218,12 @@ def previa(caminho: Path = V44) -> dict:
                     formulas[(ws.title, c.coordinate)] = c.value
     textos = {k: wb[k[0]][k[1]].value for k in CELULAS_LIMPAS}
     rotulo_a48 = wb["14_DASHBOARD"]["A48"].value
+    chaves_v44 = (wb["24_CURVA"]["B9"].value, wb["24_CURVA"]["B10"].value)
     wb.close()
+    # A reescrita IF(chave=1, A, B) -> A só preserva o valor com as chaves em 1 (revisão do PR #47).
+    if any(v != 1 for v in chaves_v44):
+        raise SystemExit(f"ERRO: as chaves da V4.4 (24_CURVA B9 e B10) valem {chaves_v44}, não 1; a forma única não "
+                         "reproduziria a V4.4")
     if sha256(caminho) != h0:
         raise SystemExit("ERRO: a V4.4 mudou durante a leitura")
 
@@ -205,6 +252,10 @@ def previa(caminho: Path = V44) -> dict:
     for k in CELULAS_LIMPAS:
         if k not in mudadas and textos[k] is not None:
             mudadas[k] = (str(textos[k]), "")
+    # Cada citação das chaves cai em exatamente uma regra ("AND de um só OR desfeito" não é citação; revisão do PR #47).
+    soma = sum(v for k, v in uso.items() if k != "AND de um só OR desfeito")
+    if soma != citacoes:
+        raise SystemExit(f"ERRO: as regras somam {soma} usos para {citacoes} citações das chaves")
 
     # Dependências: nomes que a V4.4 lê e que deixam de ser lidos depois da reescrita.
     depois = {k: (mudadas[k][1] if k in mudadas else f) for k, f in formulas.items()}
@@ -298,6 +349,11 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--saida", type=Path, default=RAIZ / "docs" / "inc9" / "previa-b-chave0.md")
     a = ap.parse_args()
+    falhas = autoteste()
+    if falhas:
+        print("ERRO no autoteste da reescrita:\n  " + "\n  ".join(falhas), file=sys.stderr)
+        return 1
+    print(f"autoteste da reescrita: {len(CASOS_AUTOTESTE) + 1} casos OK")
     if not V44.exists():
         print(f"RECUSADO: falta {V44}", file=sys.stderr)
         return 2
