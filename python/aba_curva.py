@@ -672,6 +672,7 @@ def bloco_pontos_v50(wb, mapa: dict) -> list[dict]:
                 copiar_estilo(ws, f"{col}34", f"{col}{lin}")
                 cat.append(item(ABA24, f"{col}{lin}", None, v, BLOCO_COERENCIA_PTS, "efeito em pontos (P4)", "EDR-074"))
         if k == "tmin":
+            cat.append(item(ABA24, f"B{lin}", None, None, BLOCO_COERENCIA_PTS, "Tmin da prova (entrada nova, vazia)", "EDR-074"))
             fonte = ("a confirmar: a planilha não tem o Tmin da prova; digite o do ano (resultado oficial). Vazio dá N/A. "
                      "Os coeficientes e o fator do Tmax vêm do regulamento (FSAEB pode ajustar o A, Addendum BR.2.3).")
             ws[f"F{lin}"] = fonte
@@ -789,9 +790,10 @@ def bloco_origens_v50(wb) -> list[dict]:
     o0, o5 = LINHA14_ORG["o0"], LINHA14_ORG["o5"]
     for lin, rot, f, fmt in (
             (lv, "(vazia)", f'=SUMPRODUCT(--(TRIM({apoio})=""))', None),
-            (lf, "Origem fora da lista", f"=B{lt}-SUM(B{o0}:B{lv})", None),
+            (lf, "Origem fora da lista", f"={NOME14_ORG['total']}-SUM(B{o0}:B{lv})", None),
             (lt, "Total de entradas com Origem", f"=ROWS({apoio})", None),
-            (lp, "Entradas já em Dado do T11 (%)", f'=IF(B{lt}>0,B{o0}/B{lt},"N/A")', "0.0%")):
+            (lp, "Entradas já em Dado do T11 (%)",
+             f'=IF({NOME14_ORG["total"]}>0,{NOME14_ORG["o0"]}/{NOME14_ORG["total"]},"N/A")', "0.0%")):
         put(f"A{lin}", rot, "contador por Origem", "A51")
         put(f"B{lin}", f, "contador por Origem", "B51", fmt)
         put(f"C{lin}", "-" if fmt else "entradas", "contador por Origem", "C51")

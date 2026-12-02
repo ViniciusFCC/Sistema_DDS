@@ -628,9 +628,14 @@ def bloco_coerencia_v50(wb) -> list[dict]:
             copiar_estilo(ws, f"Q{r}", cel)
             if papel == "res":
                 if fm[c] is None:
+                    cat.append(item(ABA03, cel, None, None, BLOCO_COERENCIA, f"{t}: {cab} (sem custo nesta ficha: vazia)",
+                                    EDR_COE))
                     continue
                 ws[cel] = fm[c]
                 cat.append(item(ABA03, cel, None, fm[c], BLOCO_COERENCIA, f"{t}: {cab}", EDR_COE))
+            elif papel == "ent":
+                cat.append(item(ABA03, cel, None, None, BLOCO_COERENCIA,
+                                f"{t}: {cab} (entrada nova, vazia por padrão)", EDR_COE))
             elif c == "W":
                 ws[cel] = ORIGEM_PADRAO_V50
                 cat.append(item(ABA03, cel, None, ORIGEM_PADRAO_V50, BLOCO_COERENCIA, f"{t}: {cab}", EDR_COE))
@@ -683,9 +688,9 @@ def _dashboard_coerencia(wb) -> list[dict]:
     for i, (rot, pref) in enumerate(MOTIVOS_PAINEL):
         _linha14(ws, linha14_coe(f"m{i}"), rot, _contagem_motivo(pref), cat)
     lin_o, lin_t = linha14_coe("outros"), linha14_coe("total")
-    ultima = linha14_coe(f"m{len(MOTIVOS_PAINEL) - 1}")
+    nm = {n.celula: n.nome for n in nomes_coerencia_v50() if n.aba == ABA14}
     _linha14(ws, lin_o, "Outros motivos (vocabulário, sobredeterminação)",
-             f"=B{lin_t}-SUM(B{linha14_coe('m0')}:B{ultima})", cat)
+             f"={nm[f'B{lin_t}']}-SUM(B{linha14_coe('m0')}:B{linha14_coe(f'm{len(MOTIVOS_PAINEL) - 1}')})", cat)
     _linha14(ws, lin_t, "Total de fichas", f"=COUNTA('{ABA03}'!$O$5:$O$11)", cat)
     return cat
 

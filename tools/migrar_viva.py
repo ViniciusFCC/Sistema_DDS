@@ -48,6 +48,11 @@ RELATORIO_PADRAO = RAIZ / "build" / "migracao-viva.md"
 REDIRECIONAMENTOS: dict[tuple[str, str], dict[str, str]] = {
     ("V4.2", "V4.3"): {f"{p}_16_raio_do_skidpad_r": f"{p}_24_r_manual" for p in ("ent", "org", "fte")}}
 MODO_R_V43 = aba_curva.NOME24["modo"]
+# V4.4 -> V5.0 (EDR-074, P5 (a)): B5 e B6 da 24_CURVA passam a ler o regulamento (fórmula), mas continuam entradas. Um valor
+# diferente do padrão na viva é preservado: a base da comparação desses nomes é a própria fórmula do destino, então a escrita
+# não dá conflito. Valor igual ao da V4.4 não é dado da equipe e deixa a fórmula como está.
+BASE_PELA_FORMULA: dict[tuple[str, str], tuple[str, ...]] = {
+    ("V4.4", "V5.0"): ("ent_24_diametro_do_circulo_interno", "ent_24_diametro_do_circulo_externo")}
 
 
 def _recusar(viva: Path, para: Path, saida: Path, relatorio: Path, extras: list[Path]) -> str | None:
@@ -150,8 +155,12 @@ def migrar(viva: Path, para: Path, saida: Path, relatorio: Path, pasta: Path, re
             if isinstance(b9, (int, float)) and not isinstance(b9, bool):   # C-M3: número em B9 = o R passa a ser manual
                 equipe[MODO_R_V43] = "Manual"
                 base_m[MODO_R_V43] = padrao_novo.get(MODO_R_V43)
+        preservar = {n: equipe.pop(n) for n in BASE_PELA_FORMULA.get((ver, ver_nova), ()) if n in equipe}
         celula = {n: f"{a}!{c}" for n, (a, c) in _destinos_de(para).items()}
         rel = dp.injetar(para, equipe, saida, base=base_m)
+        if preservar:
+            _preservar_sobre_formula(para, saida, preservar, rel)
+            equipe.update(preservar)
     except ValueError as e:
         return _falhar(relatorio, 2, cab, f"erro de dado na migração: {e}")
     falha = bool(rel.conflitos or rel.faltando)
@@ -179,6 +188,37 @@ def migrar(viva: Path, para: Path, saida: Path, relatorio: Path, pasta: Path, re
     print(f"dado da equipe {len(equipe)}: escritos {len(rel.escritas)}, iguais {len(rel.iguais)}, conflitos {len(rel.conflitos)}, "
           f"faltando {len(rel.faltando)} -> {saida}; relatório: {relatorio}")
     return 1 if falha else 0
+
+
+def _preservar_sobre_formula(para: Path, saida: Path, valores: dict, rel) -> None:
+    """V4.4 -> V5.0 (P5 (a)): escreve na `saida` o valor da viva sobre a fórmula do regulamento, nos nomes de `valores`.
+    A célula tem de ser, na versão nova, uma fórmula (senão `dp.injetar` já a trataria); sem destino, vai a `faltando`."""
+    import openpyxl
+    wb = openpyxl.load_workbook(saida)
+    try:
+        achados = _destinos_com_formula(wb)
+        for n, v in valores.items():
+            if n not in achados:
+                rel.faltando.append(n)
+                continue
+            aba, cel = achados[n]
+            wb[aba][cel].value = v
+            rel.escritas.append(n)
+        wb.save(saida)
+    finally:
+        wb.close()
+
+
+def _destinos_com_formula(wb) -> dict[str, tuple[str, str]]:
+    """Nome definido -> (aba, célula) para nomes de célula única, com ou sem fórmula (`dp._destinos` só devolve dados)."""
+    import re
+    ref = re.compile(r"^'?([^'!]+)'?!\$([A-Z]+)\$(\d+)$")
+    out = {}
+    for n, d in wb.defined_names.items():
+        m = ref.match(d.attr_text)
+        if m:
+            out[n] = (m.group(1), f"{m.group(2)}{m.group(3)}")
+    return out
 
 
 def _destinos_de(xlsx: Path) -> dict[str, tuple[str, str]]:

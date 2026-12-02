@@ -139,6 +139,9 @@ def _grade(col: str) -> str:
 
 
 def _celula(chave, col: str = "B") -> str:
+    """Como ler a célula da 25_TRACAO numa fórmula: o nome, se ela tem um (regra da V4.4), senão o endereço absoluto."""
+    if col == "B" and chave in NOME25:
+        return NOME25[chave]
     return f"${col}${L25[chave]}"
 
 
