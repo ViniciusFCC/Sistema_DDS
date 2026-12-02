@@ -211,6 +211,23 @@ ok_s42 = (tuple(l.nome for l in linhas_s42) == esperados[1:]
           and all((l.d_ay_t, l.d_cn_estabilizante_q, l.d_k, l.inverte, l.referencia)
                   == (por_nome[l.nome].d_ay_t, por_nome[l.nome].d_cn_estabilizante_q, por_nome[l.nome].d_k,
                       por_nome[l.nome].inverte, por_nome[l.nome].referencia) for l in linhas_s42))
+# Linha da planilha V5.0 (Task 22 do plano do inc. 9): depois da V4.3, mesmo limite e veredito, K somado da parcela de tração;
+# não inverte o veredito contra `todas` (EDR-065 item 3); o ΔK fica registrado. Sem incluir_v50 nada muda.
+linhas_v50 = escada.degrau_2(casos["com tração"], incluir_v43=True, incluir_v50=True)
+nomes_v50 = [l.nome for l in linhas_v50]
+l43 = next(l for l in linhas_v50 if l.nome == escada.NOME_PLANILHA_V43)
+l50 = next(l for l in linhas_v50 if l.nome == escada.NOME_PLANILHA_V50)
+l_todas = next(l for l in linhas_v50 if l.nome == "todas")
+pt50 = (escada.el.parcela_tracao(casos["com tração"], l43.limite.ay_t_ms2, forma="direta+rigidez")
+        if l43.limite.ay_t_ms2 is not None and hasattr(escada, "el") else None)
+sem_v50 = [l.nome for l in escada.degrau_2(casos["base"], incluir_v43=True)]
+ok_v50 = (nomes_v50.index(escada.NOME_PLANILHA_V50) == nomes_v50.index(escada.NOME_PLANILHA_V43) + 1
+          and escada.NOME_PLANILHA_V50 not in sem_v50
+          and l50.limite.veredito == l43.limite.veredito and l50.limite.ay_t_ms2 == l43.limite.ay_t_ms2
+          and escada._inverte(l_todas.limite.veredito, l50.limite.veredito) != "sim"
+          and (l50.d_k is None or l43.d_k is None or pt50 is None or pt50.k_tracao is None
+               or abs((l50.d_k - l43.d_k) - pt50.k_tracao) < 1e-15))
+dk_v50 = None if l50.d_k is None else l50.d_k * 9.81 * 180 / 3.141592653589793
 check("TC-ESC-002: degrau 2 (12 linhas na ordem, com as de controle `planilha (acoplado, sem rotação)` e `planilha "
       "(acoplado)`; planilha com Δ = 0; cadeia de referências sem rotação -> planilha, com rotação -> sem rotação, acopladas "
       "-> com rotação, e a soma dos dois Δ de controle = T(com rotação) − T(planilha) a 1e-12; sem rotação = planilha a "
@@ -219,12 +236,12 @@ check("TC-ESC-002: degrau 2 (12 linhas na ordem, com as de controle `planilha (a
       "tolerância; `inverte` ∈ "
       "{não, sim, NEUTRO ↔ PUSH, NEUTRO ↔ LOOSE, N/A} e a regra isolada; pior sentido só na 7 (e na todas, que a inclui), "
       "conferido à mão com CG lateral ≠ 0; hipótese desligada no caso com motivo; com tração, N/A relatado com motivo e "
-      "inverte = N/A); com incluir_v42=False, sem a linha `planilha` e os Δ das outras iguais)",
+      "inverte = N/A); com incluir_v42=False, sem a linha `planilha` e os Δ das outras iguais; com incluir_v50, a linha `planilha V5.0` logo depois da V4.3, mesmo veredito, ΔK = o da V4.3 mais a parcela de tração e sem inverter o veredito da `todas`)",
       nomes == esperados and ok_pl and ok_campos and ok_inv and ok_h and ok_ps and ok_regra and ok_7 and ok_tr
-      and ok_ctrl and ok_motivo and ok_soma and ok_metodo and ok_folga and ok_s42,
+      and ok_ctrl and ok_motivo and ok_soma and ok_metodo and ok_folga and ok_s42 and ok_v50,
       f"controle: ΔT sem rotação (método) = {sem.d_ay_t:.3e} m/s², ΔT com rotação (a_y = A) = {ctrl.d_ay_t:.3e} m/s², "
       f"soma = {soma_ctrl:.6e}, T(acoplado) − T(planilha) = {ctrl.limite.ay_t_ms2 - pl.limite.ay_t_ms2:.6e}, "
-      f"ΔK sem rotação = {sem.d_k}; folga em T (com rotação): {ctrl.limite.folga_outro_N} N, "
+      f"planilha V5.0: ΔK = {dk_v50} °/g (V4.3: {l43.d_k}), veredito {l50.limite.veredito}; ΔK sem rotação = {sem.d_k}; folga em T (com rotação): {ctrl.limite.folga_outro_N} N, "
       f"fração {ctrl.limite.folga_outro_fracao}; nomes={nomes}; " + "; ".join(f"{l.nome}: T={l.limite.ay_t_ms2}, {l.limite.veredito}, d_T={l.d_ay_t} (vs {l.referencia}), "
                                       f"d_cn={l.d_cn_estabilizante_q}, d_k={l.d_k}, inverte={l.inverte}, "
                                       f"folga={l.limite.folga_outro_N} N ({l.limite.folga_outro_fracao})"

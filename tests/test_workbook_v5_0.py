@@ -201,14 +201,12 @@ def casos_fichas(k: dict) -> list[tuple[str, dict]]:
               {f"ent_03_target_{i:03d}_v{4 + i}": f"peça {i}" for i in (1, 2, 3, 4, 5, 7)},
               c(4, "ad", 0.01), c(4, "ae", "EDR-001"), c(5, "ad", 0.01))
     B = dict(A)
-    B.update(c(4, "ad", -1.0))
-    B.update(c(5, "ad", "abc"))
-    B.update(c(2, "c", num(2) + 1e-12))                       # dentro da tolerância numérica (1e-9 só nos TARGET-003 e 006)
+    B.update(junta(c(4, "ad", -1.0), c(5, "ad", "abc"), c(2, "c", num(2) + 1e-12)))                       # dentro da tolerância numérica (1e-9 só nos TARGET-003 e 006)
     Cc = junta(*(c(i, "h", "META") for i in (1, 2, 4, 5)), c(3, "h", "CONSEQUÊNCIA"), c(6, "h", "CONSEQUÊNCIA"),
                c(7, "h", "CONSEQUÊNCIA"), c(1, "c", "TBD"), c(2, "c", num(2)), c(2, "v", "peça 2"))
     D = dict(A)
-    D.update(c(3, "m", "compromisso de teste"), c(3, "n", "EDR-001"), c(6, "m", "compromisso de teste"), c(6, "n", "EDR-1"),
-             c(1, "m", "compromisso de teste"), c(1, "n", "EDR-001"))
+    D.update(junta(c(3, "m", "compromisso de teste"), c(3, "n", "EDR-001"), c(6, "m", "compromisso de teste"), c(6, "n", "EDR-1"),
+             c(1, "m", "compromisso de teste"), c(1, "n", "EDR-001")))
     return [("FI_ESTADOS", A), ("FI_TOLERANCIAS", B), ("FI_TBD_SEM_SETUP", Cc), ("FI_COMPROMISSOS", D)]
 
 
@@ -382,9 +380,13 @@ def conferir_oraculo(nome: str, arq: Path, erros: list) -> dict:
     wb = openpyxl.load_workbook(arq, data_only=True)
     try:
         textos = [wb[aba_metas.ABA03][f"O{rr}"].value for rr in aba_metas.LINHAS]
+        resid = [wb[aba_metas.ABA03][f"Z{rr}"].value for rr in aba_metas.LINHAS]
     finally:
         wb.close()
-    for f, txt in zip(fichas, textos):
+    for f, txt, z in zip(fichas, textos, resid):
+        esp_r = metas.residuo(f)
+        if (esp_r is None) != (not e_numero(z)) or (esp_r is not None and abs(esp_r - z) > 1e-12):
+            erros.append(f"{nome}: {f.target}: resíduo da planilha {z!r} != oráculo {esp_r!r}")
         esp = metas.texto_coerencia(f, fichas)
         if txt != esp:
             erros.append(f"{nome}: {f.target}: planilha {txt!r} != oráculo {esp!r}")
@@ -492,8 +494,27 @@ def main():
         base_casos = casos_base()
         extra = casos_v50()
         sub = [x.strip() for x in os.environ.get("DDS_CASOS50", "").split(",") if x.strip()]
+        nomes_est_arq = set(openpyxl.load_workbook(base / "estrutura.xlsx", read_only=True).defined_names)
         nomes44 = set(openpyxl.load_workbook(V44_ARQ, read_only=True).defined_names)
         nomes50 = set(openpyxl.load_workbook(v50, read_only=True).defined_names)
+        if os.environ.get("DDS_SO_COBERTURA", "").strip() not in ("", "0"):
+            # só o TC-WB50-008, com os arquivos de casos da última rodada completa (sem recálculo)
+            nomes_todos = [n for n, _ in base_casos + extra] + ["FI_ESTADOS", "FI_TOLERANCIAS", "FI_TBD_SEM_SETUP", "FI_COMPROMISSOS"]
+            cob = aba_cobertura_v50()
+            assin = t44.assinatura_layout(cob)
+            cobertos, faltam = set(), []
+            for nome in nomes_todos:
+                arq = PASTA_COB / f"{nome}.json"
+                dados = json.loads(arq.read_text(encoding="utf-8")) if arq.exists() else None
+                if dados is None or dados["layout"] != assin:
+                    faltam.append(nome)
+                else:
+                    cobertos |= set(dados["verdadeiros"])
+            falta = relatorio_cobertura(cob, cobertos, bool(faltam), f"{len(nomes_todos)} caso(s) da última rodada, layout {assin}")
+            check("TC-WB50-008", not falta and not faltam,
+                  f"{len(cob)} lados, {len(cobertos & set(cob))} cobertos, {len(falta)} descoberto(s) fora de NAO_COBERTOS "
+                  f"({len(NAO_COBERTOS)} aprovados); casos sem medição: {faltam}; relatório {RELATORIO_COB.relative_to(RAIZ)}")
+            return
         # estágio das fichas: o valor atual do modelo (K) de cada ficha, no caso TR_BASE
         est1 = base / "estagio1.xlsx"
         aplica(v50, TR_BASE, est1, nomes=nomes50)
@@ -533,7 +554,7 @@ def main():
             else:
                 usou_cache += 1
             # B: estrutura; C: completa + cobertura
-            b = aplica(base / "estrutura.xlsx", alt, d / "est.xlsx", nomes=nomes50)
+            b = aplica(base / "estrutura.xlsx", alt, d / "est.xlsx", nomes=nomes_est_arq)
             cobertura_arq = aplica(v50, alt, d / "full.xlsx", cobertura=True, nomes=nomes50)
             _recalcular(motor, b)
             _recalcular(motor, cobertura_arq)
@@ -553,6 +574,7 @@ def main():
             try:
                 nn = conferir_oraculo(nome, cobertura_arq, erros6_caso)
                 conferir_contador(nome, cobertura_arq, erros6_caso)
+                nn["origens"] += 1
                 for k in n_or:
                     n_or[k] += nn[k]
             except Exception as e:

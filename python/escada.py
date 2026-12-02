@@ -16,6 +16,7 @@ import math
 from dataclasses import dataclass, replace
 
 import equilibrio as eq
+import equilibrio_linear as el
 import mmm
 
 # Grade do degrau 1: a do limite (401 pontos de α), a mesma nos dois lados (ver degrau_1).
@@ -31,6 +32,8 @@ NOME_CONTROLE_SEM_ROTACAO = "planilha (acoplado, sem rotação)"
 NOME_CONTROLE = "planilha (acoplado)"
 # as fórmulas da planilha V4.3 (Ackermann no eixo traseiro, Fx por arrasto; EDR-066)
 NOME_PLANILHA_V43 = "planilha V4.3"
+# a planilha V5.0: as formas da V4.3 mais a parcela de tração no K (equilibrio_linear.k_com_tracao, forma direta+rigidez; EDR-072)
+NOME_PLANILHA_V50 = "planilha V5.0"
 
 
 @dataclass(frozen=True)
@@ -190,7 +193,7 @@ def _desligadas(caso: eq.CasoEquilibrio, hips: tuple[int, ...]) -> str | None:
 
 
 def degrau_2(caso: eq.CasoEquilibrio, ay_max_g: float = 2.0, incluir_v43: bool = False,
-             incluir_v42: bool = True) -> tuple[LinhaEscada, ...]:
+             incluir_v42: bool = True, incluir_v50: bool = False) -> tuple[LinhaEscada, ...]:
     """Planilha, as duas linhas de controle e uma variante Python por vez (1+2, 3, 7, 9a, 9b, 10, 11), mais 10+9b
     (travado com o PAC2002 combinado, adendo §6) e todas, nesta ordem: planilha, planilha (acoplado, sem rotação),
     planilha (acoplado), 1+2, 3, 7, 9a, 9b, 10, 10+9b, 11, todas. As linhas com a hipótese 7 (7 e todas) rodam os dois
@@ -213,7 +216,13 @@ def degrau_2(caso: eq.CasoEquilibrio, ay_max_g: float = 2.0, incluir_v43: bool =
 
     incluir_v42 (padrão True; A1 do plano do inc. 9): com False a linha "planilha" (as fórmulas da V4.2, que a V5.0
     tira) sai da saída. Ela continua calculada como referência das linhas desacopladas e da de controle sem rotação,
-    então os Δ das outras linhas não mudam; o `referencia` delas continua dizendo "planilha"."""
+    então os Δ das outras linhas não mudam; o `referencia` delas continua dizendo "planilha".
+
+    incluir_v50 (padrão False; Task 22 do plano do inc. 9; exige incluir_v43): entra a linha "planilha V5.0" logo depois da
+    "planilha V4.3". Ela é a V4.3 (mesmo limite, mesmo veredito) com o K somado da parcela de tração
+    (`equilibrio_linear.parcela_tracao`, forma "direta+rigidez", no a_y T da própria linha). O Δ do K dela contra a "planilha"
+    é o ΔK da V4.3 mais a parcela; sem CdA e Crr no caso a parcela é 0 e a linha é igual à da V4.3. Sem T ou com a parcela N/A,
+    o K da linha fica None."""
     pl = mmm.Hipoteses.planilha()
     v = mmm.VARIANTES
     receitas = [("planilha", (), pl, False)]
@@ -251,9 +260,30 @@ def degrau_2(caso: eq.CasoEquilibrio, ay_max_g: float = 2.0, incluir_v43: bool =
             d_cn_estabilizante_q=_dif(lim.cn_estabilizante_q, ref.cn_estabilizante_q),
             d_k=_dif(lim.k_rad_por_ms2, ref.k_rad_por_ms2),
             inverte=_inverte(ref.veredito, lim.veredito), referencia=nome_ref, motivo=_desligadas(caso, hips)))
+    if incluir_v50:
+        linhas = _com_linha_v50(caso, linhas, refs["planilha"])
     if not incluir_v42:
         linhas = [ln for ln in linhas if ln.nome != "planilha"]
     return tuple(linhas)
+
+
+def _com_linha_v50(caso, linhas: list, ref) -> list:
+    """Acrescenta a linha "planilha V5.0" depois da "planilha V4.3" (ver degrau_2, incluir_v50)."""
+    _rep = replace
+    v43 = next((ln for ln in linhas if ln.nome == NOME_PLANILHA_V43), None)
+    if v43 is None:
+        raise ValueError("incluir_v50 exige incluir_v43")
+    lim = v43.limite
+    k = None
+    if lim.k_rad_por_ms2 is not None and lim.ay_t_ms2 is not None:
+        pt = el.parcela_tracao(caso, lim.ay_t_ms2, forma="direta+rigidez")
+        k = None if pt.k_tracao is None else lim.k_rad_por_ms2 + pt.k_tracao
+    elif lim.k_rad_por_ms2 is not None:
+        k = lim.k_rad_por_ms2
+    nova = _rep(lim, k_rad_por_ms2=k)
+    linha = _rep(v43, nome=NOME_PLANILHA_V50, limite=nova, d_k=_dif(nova.k_rad_por_ms2, ref.k_rad_por_ms2))
+    i = linhas.index(v43)
+    return linhas[:i + 1] + [linha] + linhas[i + 1:]
 
 
 def sensibilidades(caso: eq.CasoEquilibrio, ay_max_g: float = 2.0) -> tuple[dict, ...]:
