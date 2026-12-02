@@ -60,7 +60,16 @@ def _celula_do_token(valor: str, aba: str):
 def trocar_formula(formula: str, aba: str, destinos: dict, cel: str = "") -> str:
     """Troca por nome cada operando de célula única que é destino exato de um nome (spec §3.3), inclusive na própria linha
     da ficha da 03_TARGETS quando há nome. Texto que não é fórmula
-    volta igual. `cel` (coordenada da célula da fórmula) é opcional e só serve à mensagem de erro."""
+    volta igual. `cel` (coordenada da célula da fórmula) é opcional e só serve à mensagem de erro.
+
+    Limites (cada um tem caso unitário em tests/test_v4_4.py, que afirma o comportamento atual):
+    - espaço duplo: o `Tokenizer` do openpyxl funde espaços seguidos num token só, a remontagem difere da fórmula e sai
+      `ValueError` (a fórmula nunca é trocada errada; a V4.3 não tem espaço duplo, o gerador pararia se tivesse);
+    - `_xlfn.`: o prefixo do nome de função é preservado e só os operandos de célula única trocam;
+    - maiúsculas: a troca devolve o nome exatamente como está em `destinos`; um nome já escrito em fórmula com outras
+      maiúsculas (`ENT_05_...` contra `ent_05_...`) não é referência A1, fica como está e o Excel o lê como o mesmo nome;
+    - escopo de aba: nome de escopo de aba (`'aba'!nome`) e referência a aba que não está em `destinos` não são
+      destino de troca e ficam intactos (só entram `destinos` do escopo da pasta de trabalho)."""
     if not (isinstance(formula, str) and formula.startswith("=")):
         return formula
     saida = []
