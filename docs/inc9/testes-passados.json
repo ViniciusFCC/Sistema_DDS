@@ -1,0 +1,9 @@
+{
+  "tests/test_v5_0.py": "206cfd7",
+  "tests/test_escada.py": "206cfd7",
+  "tests/test_regulamento.py": "206cfd7",
+  "tests/test_coerencia.py": "206cfd7",
+  "tests/test_k_tracao.py": "206cfd7",
+  "tests/test_contagem_origens.py": "206cfd7",
+  "tests/test_equilibrio_linear.py": "206cfd7"
+}
