@@ -22,8 +22,8 @@ Faixa de busca da saturação: 0 a 2,00 g (parâmetro `--ay-max-g`, rótulo de v
 
 ## 1. Origem
 
-- Data: 2026-12-01T00:34:42
-- Commit: `97d7a59c83bd1b8aedbee643157a5fd168d1d41e` (ramo `claude/hopeful-mclean-f75bcf`; com mudanças não commitadas em arquivos versionados)
+- Data: 2026-12-02T09:31:45
+- Commit: `5874d6b73e073628a858f322ec4d443edf806e03` (ramo `claude/inc9-9c-v5-0-37896e`; com mudanças não commitadas em arquivos versionados)
 - Caso: o da V4.4 capturado em `data/casos/caso_pneu1_demonstrativo.json` (SHA-256 `9cabfc9dafa46dba9e1e37dc2ceb183f3408468749ca5058a8987fd6f7a269d0`; a captura guarda o SHA da planilha), montado por `caso_pneu1.caso_de_dados`; nenhuma planilha foi aberta nem recalculada.
 - Pneu: `Round_6_Hoosier_R25B_20p5x7_13_on_7in_12psi_PAC02_UM4.tir` (TTC Round 6, 12 psi; SHA-256 `b19835886ecbe21aa4ecfac0352896b2648ab670569d7c3a6023780dda769a99`), o do caso do pneu-1 (EDR-075), em ISO_TYDEX
 - Sem a linha `planilha` (V4.2; A1 do plano do inc. 9): ela continua calculada como referência das linhas desacopladas e da `planilha (acoplado, sem rotação)`, cujo `Δ contra` ainda diz `planilha`; os Δ são os mesmos do relatório com a linha.
@@ -38,7 +38,7 @@ Faixa de busca da saturação: 0 a 2,00 g (parâmetro `--ay-max-g`, rótulo de v
 - R = 9,125 m (origem: skidpad, linha central: R = (D_int + D_ext)/4 com D_int = 15,25 m e D_ext = 21,25 m (Formula SAE Rules 2026 v1.0 (10/09/2025), D.10.1.1; entrada provisória, a confirmar com o regulamento da prova); bitolas do caso da planilha (dados demonstrativos, não do carro): t_f = 1,277 m, t_r = 1,271 m (não entra no R da linha central))
 - O caso da planilha não tem R (R vazio); o valor do método foi aplicado só ao caso deste relatório. A planilha não foi alterada.
 - Caso: massa 500,0 kg, L = 1,594 m, bitola dianteira 1,277 m, Ackermann 100,0 %, CG lateral 0,000 m, aero downforce fixa, arrasto ligado (CdA, Crr).
-- Tempos desta rodada: degrau 1 52,1 s, degrau 2 46,0 s, sensibilidades 36,6 s
+- Tempos desta rodada: degrau 1 55,1 s, degrau 2 51,5 s, sensibilidades 43,4 s
 
 **Aviso: a base "planilha" deste relatório não é a planilha de hoje.** A planilha com R vazio tem a hipótese 3 (cos δ_ref) desligada, e no Python o raio liga o cos δ_ref na dianteira (a Fy dianteira leva cos(L/R)). Com o R informado, a linha `planilha` já tem a hipótese 3 ligada, e o Δ da linha `3` mede só o cos δ do trim contra esse cos δ_ref, não contra a falta dele. Preencha o R na planilha (e ligue a chave da hipótese 3) para a base ser a da planilha.
 
@@ -59,6 +59,8 @@ Uma linha por variante. Hipóteses numeradas como na spec (1+2 = α cinemático 
 
 A linha `planilha V4.3` (incremento 7, EDR-066) abre a tabela (a `planilha`, V4.2, é calculada como referência e fica fora dela, `--sem-v42`): as fórmulas da V4.3 (Ackermann com o centro da curva na linha do eixo traseiro e Fx exigido por arrasto induzido), desacoplada, com referência na `planilha`. O Δ dela é o efeito das duas formas novas sobre a V4.2. Valor sintético: depende do R desta rodada e do caso sintético, não é resultado do carro.
 
+A linha `planilha V5.0` (incremento 9, EDR-072) vem logo depois da `planilha V4.3`: o mesmo limite e o mesmo veredito, com o K somado da parcela de tração (Gillespie eq. 6-62 a 6-67, forma direta + rigidez, no a_y T da própria linha). O ΔK dela é o da V4.3 mais a parcela; sem CdA e Crr no caso a parcela é 0 e a linha é igual à da V4.3. Valor sintético: não é resultado do carro.
+
 **Linhas de controle.** As variantes Python (menos a `7`) são resolvidas por um Newton 2-D em (β, δ) com a rotação a_y = A·cos β e a_x = −A·sen β; a `planilha` usa o trim desacoplado, com a_y = A. Duas linhas de controle resolvem as hipóteses da planilha pelo Newton, sem mudar nenhuma hipótese, e separam os dois efeitos (coluna "Δ contra"):
 
 - `planilha (acoplado, sem rotação)`: o Newton com a_y = A e a_x = 0, as mesmas da planilha. O Δ contra a `planilha` é só o viés do método.
@@ -73,6 +75,7 @@ Linhas cuja hipótese está desligada no caso (a chave da planilha está desliga
 | Linha | Hipóteses | Veredito | Eixo que satura | ay_sat F | ay_sat R | T | Folga do outro eixo em T | C_N estab. (Q) | K [°/g] | Pior sentido | Δ T | Δ C_N | Δ K [°/g] | Δ contra | Inverte | SI [1/g] |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `planilha V4.3` | — | LOOSE | R | 1,7152 g | 1,6604 g | 1,6604 g | — | -0,0226 | -0,235 | — | -0,009169 g | -0,0044 | 0,148 | `planilha` | não | — |
+| `planilha V5.0` | — | LOOSE | R | 1,7152 g | 1,6604 g | 1,6604 g | — | -0,0226 | -0,269 | — | -0,009169 g | -0,0044 | 0,115 | `planilha` | não | — |
 | `planilha (acoplado, sem rotação)` | — | LOOSE | R | — | 1,6696 g | 1,6696 g | 172,6 N (4,17 %) | -0,0181 | -0,384 | — | 0,000000 g | 0,0000 | 0,000 | `planilha` | não | — |
 | `planilha (acoplado)` | — | LOOSE | R | — | 1,6746 g | 1,6746 g | 173,9 N (4,20 %) | -0,0183 | -0,383 | — | 0,005068 g | -0,0001 | 0,001 | `planilha (acoplado, sem rotação)` | não | — |
 | `1+2` | 1, 2 | LOOSE | R | — | 1,6748 g | 1,6748 g | 180,4 N (4,36 %) | -0,0190 | -0,231 | — | 0,000131 g | -0,0007 | 0,151 | `planilha (acoplado)` | não | — |
@@ -88,6 +91,7 @@ Linhas cuja hipótese está desligada no caso (a chave da planilha está desliga
 Motivos e avisos por linha (onde existem):
 
 - `planilha V4.3`: stability index indisponível: stability_index: sem raiz de ΣFy = m·A_Y em [0, 1,700 g]; tração excede o atrito longitudinal em RL em a_y = 1,750 g | γ_FL = 19,48° → 4,00° (CAMMAX); Fz_FR = 2294,1 N → 1521,0 N (FZMAX); γ_FR = -22,48° → -4,00° (CAMMIN); γ_RL = 15,77° → 4,00° (CAMMAX); Fz_RR = 2425,4 N → 1521,0 N (FZMAX); γ_RR = -17,77° → -4,00° (CAMMIN)
+- `planilha V5.0`: stability index indisponível: stability_index: sem raiz de ΣFy = m·A_Y em [0, 1,700 g]; tração excede o atrito longitudinal em RL em a_y = 1,750 g | γ_FL = 19,48° → 4,00° (CAMMAX); Fz_FR = 2294,1 N → 1521,0 N (FZMAX); γ_FR = -22,48° → -4,00° (CAMMIN); γ_RL = 15,77° → 4,00° (CAMMAX); Fz_RR = 2425,4 N → 1521,0 N (FZMAX); γ_RR = -17,77° → -4,00° (CAMMIN)
 - `planilha (acoplado, sem rotação)`: acoplado: além de T não há trim; stability index indisponível: stability_index: sem raiz de ΣFy = m·A_Y em [0, 1,850 g]; tração excede o atrito longitudinal em RL em a_y = 1,900 g | γ_FL = 19,59° → 4,00° (CAMMAX); Fz_FR = 2299,7 N → 1521,0 N (FZMAX); γ_FR = -22,59° → -4,00° (CAMMIN); γ_RL = 15,86° → 4,00° (CAMMAX); Fz_RR = 2431,2 N → 1521,0 N (FZMAX); γ_RR = -17,86° → -4,00° (CAMMIN)
 - `planilha (acoplado)`: acoplado: além de T não há trim; stability index indisponível: stability_index: sem raiz de ΣFy = m·A_Y em [0, 1,850 g]; tração excede o atrito longitudinal em RL em a_y = 1,900 g | γ_FL = 19,59° → 4,00° (CAMMAX); Fz_FR = 2299,5 N → 1521,0 N (FZMAX); γ_FR = -22,59° → -4,00° (CAMMIN); γ_RL = 15,86° → 4,00° (CAMMAX); Fz_RR = 2431,0 N → 1521,0 N (FZMAX); γ_RR = -17,86° → -4,00° (CAMMIN)
 - `1+2`: acoplado: além de T não há trim; stability index indisponível: stability_index: sem raiz de ΣFy = m·A_Y em [0, 1,850 g]; tração excede o atrito longitudinal em RL em a_y = 1,900 g | γ_FL = 19,57° → 4,00° (CAMMAX); Fz_FR = 2298,6 N → 1521,0 N (FZMAX); γ_FR = -22,57° → -4,00° (CAMMIN); γ_RL = 15,84° → 4,00° (CAMMAX); Fz_RR = 2430,0 N → 1521,0 N (FZMAX); γ_RR = -17,84° → -4,00° (CAMMIN)

@@ -227,7 +227,7 @@ def _rodada(caso, a, nome: str, texto_raio: str, obs_raio: str, aviso_raio) -> t
     d1 = escada.degrau_1(caso, a.ay_max_g)
     t_d1 = time.perf_counter() - t0
     t0 = time.perf_counter()
-    d2 = escada.degrau_2(caso, a.ay_max_g, incluir_v43=True, incluir_v42=not a.sem_v42)
+    d2 = escada.degrau_2(caso, a.ay_max_g, incluir_v43=True, incluir_v42=not a.sem_v42, incluir_v50=a.sem_v42)
     t_d2 = time.perf_counter() - t0
     t0 = time.perf_counter()
     sens = escada.sensibilidades(caso, a.ay_max_g)
@@ -287,6 +287,12 @@ def _rodada(caso, a, nome: str, texto_raio: str, obs_raio: str, aviso_raio) -> t
       "`planilha`. O Δ dela é o efeito das duas formas novas sobre a V4.2. Valor sintético: depende do R desta rodada e "
       "do caso sintético, não é resultado do carro.")
     w("")
+    if a.sem_v42:
+        w("A linha `planilha V5.0` (incremento 9, EDR-072) vem logo depois da `planilha V4.3`: o mesmo limite e o mesmo "
+          "veredito, com o K somado da parcela de tração (Gillespie eq. 6-62 a 6-67, forma direta + rigidez, no a_y T da "
+          "própria linha). O ΔK dela é o da V4.3 mais a parcela; sem CdA e Crr no caso a parcela é 0 e a linha é igual à da "
+          "V4.3. Valor sintético: não é resultado do carro.")
+        w("")
     l_v43 = next((ln for ln in d2 if ln.nome == escada.NOME_PLANILHA_V43), None)
     if l_v43 is not None:
         ack_off = caso.ackermann_pct is None
