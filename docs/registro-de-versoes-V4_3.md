@@ -58,6 +58,16 @@ NOT_VALIDATED, EDR-022).
 - **Tolerância do NEUTRO** (EDR-065 item 3): valor a confirmar com o T11.
 - **Drive:** a viva continua a V4.2 até a troca (`conferir_viva`, `migrar_viva`); LEIA-ME e .docx do Drive precisam avisar que
   a 16 B9 virou fórmula e que o R digitado fica em 24_CURVA B8. Cada passo só com a confirmação do usuário.
+  *(Resultado: a troca não chegou ao Drive; ver "Troca da viva no Drive (resultado)", no fim deste registro.)*
 - **Pneu e T11:** o equilíbrio continua usando o `.tir` provisório do TTC (EDR-038, EDR-055); a planilha ainda não tem dado do
   T11. Os diâmetros do skidpad (FSAE 2026 D.10.1.1) e a meia largura do pneu são provisórios e rotulados como tal.
 - **Limitações** da escada e do centro da curva no eixo traseiro (α_R desloca o centro; texto em 24_CURVA A30:A32) continuam.
+
+## Troca da viva no Drive (resultado)
+
+A troca da viva para a V4.3 (2026-11-09) nunca chegou ao Drive: a cota Google do usuário estava cheia, e o Drive para
+desktop guardou os arquivos na pasta `lost_and_found` local (SHA igual ao da tag `v4.3`, sem dados da equipe). A V4.2
+já tinha ido para `_anteriores`, então de 2026-11-09 a 2026-11-11 a pasta `Planilha DDS` ficou sem planilha viva
+(`conferir_viva` código 3 em 2026-11-11). Desde 2026-11-11 a viva é a V4.4 (`registro-de-versoes-V4_4.md`;
+`docs/passagem-2026-11-11.md`). A `docs/passagem-2026-11-09.md` dá a troca como feita porque foi escrita antes de o
+problema ser descoberto.

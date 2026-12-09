@@ -42,6 +42,7 @@ São 55 células, em resumo:
 - Versão: `00_README` A3 (V4.2) e `15_CHANGELOG` linha 22.
 
 A planilha viva da equipe continua a V4.1 no Drive até a troca (Task 8). A V4.2 não a substitui sozinha.
+*(Resultado: a troca foi feita em 2026-10-27; ver "Troca da viva no Drive (resultado)", no fim deste registro.)*
 
 ## Testes (`tools/rodar_testes.py`)
 
@@ -73,6 +74,7 @@ NOT_VALIDATED, EDR-022).
 - **Troca da viva no Drive** depois do merge e da tag `v4.2` (Task 8): `tools/conferir_viva.py`, depois
   `tools/migrar_viva.py`, e o usuário troca o arquivo. Responsável pela planilha e pelos retratos `dados:`: o usuário.
   O primeiro retrato (`data/viva/retrato-viva.json`) ainda não foi gerado.
+  *(Resultado: a troca foi feita em 2026-10-27; ver "Troca da viva no Drive (resultado)", no fim deste registro.)*
 - **Projeto T11:** a planilha ainda não tem dado do T11. Freio dentro da roda e motor no chassi, atrás (usuário, 2026-10-19),
   foram ditos antes de o T11 ser informado: confirmar se valem para o T11 (EDR-048).
 - **Metas:** todas TBD. Papel, valor, responsável, compromisso, EDR e a lista de objetivos da equipe são decisão da equipe.
@@ -88,3 +90,11 @@ NOT_VALIDATED, EDR-022).
 - **Dívida técnica para a próxima versão:** `aba_metas.py` importa funções privadas (`_destino`, `_estilo`, `_estilos`,
   `_formula_pior_origem`), e `raizes.PIOR_PRIMEIRO` e `raizes.TIER` ainda têm os rótulos da V4.1. Nada disso é usado no
   caminho de geração da V4.2.
+
+## Troca da viva no Drive (resultado)
+
+- 2026-10-27: a viva da equipe passou a ser a cópia da V4.2 no Drive (`Planilha DDS\FSAE_EV_Suspension_Fase1_V4_2.xlsx`,
+  SHA igual ao da tag `v4.2`; `conferir_viva` código 0). A V4.1 do Drive não tinha dados da equipe (SHA igual ao da tag
+  `v4.1`; `migrar_viva` com 0 dados e 0 conflitos) e foi para `Planilha DDS\_anteriores\`.
+- 2026-11-09: na troca para a V4.3, a V4.2 da viva, ainda sem dados da equipe (`migrar_viva` com 0 dados e 0 conflitos),
+  foi para `Planilha DDS\_anteriores\`. O resultado dessa troca está em `registro-de-versoes-V4_3.md`.
