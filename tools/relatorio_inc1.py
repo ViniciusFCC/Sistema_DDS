@@ -57,7 +57,7 @@ SPEC = RAIZ / "docs" / "superpowers" / "specs" / "2026-10-20-v4-0-metas-equilibr
 MOTORES = ("excel", "libreoffice")
 CASOS_EXP = ("teste_LMUY045", "teste_LMUY045_toe_camber", "teste_LMUY045_LKY023_borda", "planilha_viva")
 PREFIXO = "DEMONSTRATIVO · "
-GRADE = {"ay_max_g": 2.0, "passo_g": 0.05, "n_alfa": 25}   # grade passada a analise_par e varredura_pneu
+GRADE = {"ay_max_g": 2.0, "passo_g": 0.05, "n_alfa": 25, "fator_neutro": 1.0}   # grade passada a analise_par e varredura_pneu
 ORIGEM_TESTE = "○ Arbitrário / demonstrativo"           # dataset de teste (LMUY 0,45): nunca é dado do TX
 
 # Hipóteses da tabela 7.4 da spec que o incremento 1 implementa (número -> o que o código faz).
@@ -691,7 +691,7 @@ def main() -> int:
           "equipe.")
     else:
         w("1. O experimento não reproduziu o Python em todos os casos (ver a seção 5); antes de levar a análise "
-          "para a planilha, a divergência precisa ser investigada na ordem do CLAUDE.md. As regras do EDR-056 em "
+          "para a planilha, a divergência precisa ser investigada na ordem das regras do projeto. As regras do EDR-056 em "
           "fórmulas também não foram medidas (incremento 4).")
     w(f"2. A varredura de {len(varr)} combinações em fórmulas não foi medida nem estimada: cada combinação exigiria "
       "ao menos a análise da grade pedida e a da grade refinada. A spec (7.6, item 4) prevê a alternativa de o "
