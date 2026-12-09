@@ -1,0 +1,8 @@
+# Verificacoes antes de cada commit. Instale uma vez por clone:
+#   pre-commit install --allow-missing-config
+# (--allow-missing-config: branches anteriores a este arquivo continuam commitando.)
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: detect-private-key
