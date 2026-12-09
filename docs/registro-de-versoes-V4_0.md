@@ -48,6 +48,7 @@ uv run python -X utf8 tools/migrar_dados_v3_v4.py <viva_V3_0.xlsx>
 
 - Caminho da pasta compartilhada da viva e responsável pelos retratos `dados:` (EDR-051): a informar (usuário,
   2026-10-21). A migração roda quando o usuário fornecer o arquivo; a troca da viva para a V4.0 é decisão dele.
+  *(A V4.0 nunca foi a viva: em 2026-10-22 a viva passou da V3.0 direto para a V4.1; EDR-058, nota de 2026-10-22.)*
 - Pneu do carro (R60A) ou dataset do OptimumTire: o equilíbrio usa o `.tir` provisório do TTC (EDR-038, EDR-055).
 - EDR-057 está APPROVED_WITH_CONDITIONS: o usuário confere as escolhas de método no relatório do incremento 2.
 - A reescrita das 387 fórmulas para nomes fica para o incremento 7 (D13).

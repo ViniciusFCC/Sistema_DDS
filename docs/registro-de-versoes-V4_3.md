@@ -58,6 +58,7 @@ NOT_VALIDATED, EDR-022).
 - **Tolerância do NEUTRO** (EDR-065 item 3): valor a confirmar com o T11.
 - **Drive:** a viva continua a V4.2 até a troca (`conferir_viva`, `migrar_viva`); LEIA-ME e .docx do Drive precisam avisar que
   a 16 B9 virou fórmula e que o R digitado fica em 24_CURVA B8. Cada passo só com a confirmação do usuário.
+  *(Resultado: a troca não chegou ao Drive; ver "Troca da viva no Drive (resultado)", no fim deste registro.)*
 - **Pneu e T11:** o equilíbrio continua usando o `.tir` provisório do TTC (EDR-038, EDR-055); a planilha ainda não tem dado do
   T11. Os diâmetros do skidpad (FSAE 2026 D.10.1.1) e a meia largura do pneu são provisórios e rotulados como tal.
 - **Limitações** da escada e do centro da curva no eixo traseiro (α_R desloca o centro; texto em 24_CURVA A30:A32) continuam.

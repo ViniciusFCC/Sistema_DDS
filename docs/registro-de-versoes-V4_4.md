@@ -131,6 +131,7 @@ equivalência por valor fica disponível para as versões em que a física muda,
 - **Suíte única e LibreOffice:** a confirmar (Task 19).
 - **Drive:** a viva continua a V4.3 até a troca (`conferir_viva`, `migrar_viva` por nome, conflito listado e nunca
   sobrescrito). A troca, o LEIA-ME e os `.docx` do Drive só com a confirmação do usuário (Task 20).
+  *(Resultado: feita em 2026-11-11; ver "Troca da viva no Drive (resultado)", no fim deste registro.)*
 - **Tolerância do NEUTRO e K:** valores a confirmar com o T11 (EDR-065 item 3; limitação do K).
 - **Diâmetros do skidpad:** a conferência com a FSAE Brasil fica para o incremento 9 (EDR-069).
 - **Pneu e T11:** o equilíbrio continua usando o `.tir` provisório do TTC (EDR-038, EDR-055); a planilha ainda não tem dado do
