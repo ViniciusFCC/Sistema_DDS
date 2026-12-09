@@ -3,6 +3,7 @@
 Data: 2026-10-21. A V4.0 cobre os incrementos 1 a 3 da especificação
 `docs/superpowers/specs/2026-10-20-v4-0-metas-equilibrio-design.md`. Do incremento 4 em diante a versão
 passa a V4.1, numa conversa nova (usuário, 2026-10-21). Decisões: EDR-055, EDR-056, EDR-057 e EDR-058.
+*(Nota de 2026-12-08: os textos da V3.0 que dizem "V3.1" se referem a esta versão, a V4.0.)*
 
 ## O que entrou
 

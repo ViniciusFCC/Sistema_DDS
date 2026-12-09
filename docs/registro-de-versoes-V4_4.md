@@ -136,3 +136,11 @@ equivalência por valor fica disponível para as versões em que a física muda,
 - **Pneu e T11:** o equilíbrio continua usando o `.tir` provisório do TTC (EDR-038, EDR-055); a planilha ainda não tem dado do
   T11.
 - **Minors adiados nas revisões:** listados na descrição do PR do incremento 8 (pendências).
+
+## Troca da viva no Drive (resultado)
+
+Desde 2026-11-11 a viva da equipe é a cópia da V4.4 no Drive (`Planilha DDS\FSAE_EV_Suspension_Fase1_V4_4.xlsx`, SHA igual
+ao da tag `v4.4`; `conferir_viva` código 0), com o LEIA-ME, o registro de versões V4.4 e o EDR em .docx de 2026-11-11 em
+`Documentacao\`. Diretrizes do usuário da mesma data: o Drive fica só com a versão atual, sem `_anteriores` (as versões
+anteriores estão nas tags), e todo envio ao Drive é conferido no navegador (drive.google.com), não só em `H:`
+(`docs/passagem-2026-11-11.md`).

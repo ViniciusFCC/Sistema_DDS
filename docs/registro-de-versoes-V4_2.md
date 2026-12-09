@@ -88,3 +88,11 @@ NOT_VALIDATED, EDR-022).
 - **Dívida técnica para a próxima versão:** `aba_metas.py` importa funções privadas (`_destino`, `_estilo`, `_estilos`,
   `_formula_pior_origem`), e `raizes.PIOR_PRIMEIRO` e `raizes.TIER` ainda têm os rótulos da V4.1. Nada disso é usado no
   caminho de geração da V4.2.
+
+## Troca da viva no Drive (resultado)
+
+- 2026-10-27: a viva da equipe passou a ser a cópia da V4.2 no Drive (`Planilha DDS\FSAE_EV_Suspension_Fase1_V4_2.xlsx`,
+  SHA igual ao da tag `v4.2`; `conferir_viva` código 0). A V4.1 do Drive não tinha dados da equipe (SHA igual ao da tag
+  `v4.1`; `migrar_viva` com 0 dados e 0 conflitos) e foi para `Planilha DDS\_anteriores\`.
+- 2026-11-09: na troca para a V4.3, a V4.2 da viva, ainda sem dados da equipe (`migrar_viva` com 0 dados e 0 conflitos),
+  foi para `Planilha DDS\_anteriores\`. O resultado dessa troca está em `registro-de-versoes-V4_3.md`.
