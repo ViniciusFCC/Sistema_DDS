@@ -142,6 +142,7 @@ equivalência por valor fica disponível para as versões em que a física muda,
 
 Desde 2026-11-11 a viva da equipe é a cópia da V4.4 no Drive (`Planilha DDS\FSAE_EV_Suspension_Fase1_V4_4.xlsx`, SHA igual
 ao da tag `v4.4`; `conferir_viva` código 0), com o LEIA-ME, o registro de versões V4.4 e o EDR em .docx de 2026-11-11 em
-`Documentacao\`. Diretrizes do usuário da mesma data: o Drive fica só com a versão atual, sem `_anteriores` (as versões
+`Documentacao\`. Na mesma data, as `_anteriores` (V4.1, V4.2 e o registro V4.1) foram para a lixeira do Drive.
+Diretrizes do usuário da mesma data: o Drive fica só com a versão atual, sem `_anteriores` (as versões
 anteriores estão nas tags), e todo envio ao Drive é conferido no navegador (drive.google.com), não só em `H:`
 (`docs/passagem-2026-11-11.md`).
