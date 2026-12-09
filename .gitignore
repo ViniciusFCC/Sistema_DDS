@@ -23,3 +23,7 @@ CLAUDE.md
 
 # --- Saída do build_workbook_V2_4.py (padrão) ---
 build/
+
+# --- Cache local de indexação de código ---
+.token-savior-cache.json
+.token-savior/
