@@ -5,7 +5,7 @@ da equipe de 15/11 (extrato em `docs/t11/fonte-T11-parametros-2026-11-15.md`). A
 usuário digita, depois roda `tools/conferir_viva.py` e `tools/retrato_viva.py` (commit `dados:`), e o `migrar_viva` leva
 os valores para a V5.0 pelo nome quando ela fechar.
 
-**Antes de digitar:**
+**Antes de gerar a viva com estes valores (a entrada será automática, diretriz 7 da passagem de 2026-12-15):**
 
 1. Resolver as três divergências da seção 2 (vão livre, camber e toe).
 2. Testar numa cópia local da V4.4 que a barra = 0 (sem barra no T11) não quebra nenhuma fórmula. Não foi testado. A
